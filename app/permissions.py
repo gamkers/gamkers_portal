@@ -17,6 +17,7 @@ ROLE_PERMISSIONS = (
     ("certificates.manage", "Generate and manage certificates"),
     ("bulk_mail.send", "Import contacts and send bulk mail"),
     ("team_profiles.manage", "Invite and manage GAMKERS team profiles and IDs"),
+    ("challenges.manage", "Run timed challenges: control desk, results and exports"),
     ("settings.manage", "Change workspace and email settings"),
     ("team.manage", "Invite and manage team members"),
     ("permissions.manage", "Change role permissions"),

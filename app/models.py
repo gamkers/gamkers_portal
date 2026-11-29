@@ -1,4 +1,5 @@
 from app.auth.models import Invitation, PasswordReset, RolePermission, User
+from app.challenges.models import Challenge, ChallengeFeedback, ChallengeParticipant
 from app.certificates.models import CertificateBatch, CertificateRecord, CertificateUpload
 from app.extensions import db, login_manager
 from app.forms.models import Form, Submission
@@ -17,6 +18,9 @@ def load_user(user_id):
 
 __all__ = [
     "CertificateBatch",
+    "Challenge",
+    "ChallengeFeedback",
+    "ChallengeParticipant",
     "CertificateRecord",
     "CertificateUpload",
     "Form",

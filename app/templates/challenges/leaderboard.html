@@ -1,0 +1,66 @@
+{% extends 'challenges/_public.html' %}
+{% from 'team_profiles/_ic.html' import ic %}
+{% block title %}Leaderboard · {{ challenge.title }}{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='js/challenge-board.js') }}" defer></script>{% endblock %}
+{% block nav %}
+  <button class="x-btn x-btn-sm" type="button" data-fullscreen>Full screen</button>
+  {% if challenge.accepts_registrations %}<a class="x-btn x-btn-sm x-btn-acc" href="{{ register_url }}">Register</a>{% endif %}
+{% endblock %}
+{% block content %}
+<section class="x-wrap cp-board" data-board
+  {% if visible %}data-state-url="{{ url_for('challenges.leaderboard_state', public_id=challenge.public_id) }}" data-server-now="{{ state.server_now_ms }}" data-limit="{{ state.time_limit_ms }}"{% endif %}>
+  <div class="cp-board-head">
+    <div>
+      <span class="x-mono cp-kicker">{% if challenge.status == 'live' %}<span class="x-live"></span> Live leaderboard{% elif challenge.status == 'finished' %}Final results{% else %}Leaderboard{% endif %}</span>
+      <h1 class="cp-title">{{ challenge.title }}</h1>
+    </div>
+    {% if visible %}
+    <dl class="cp-board-stats">
+      <div><dt class="x-mono">Finished</dt><dd data-count="finished">{{ state.counts.finished }}</dd></div>
+      <div><dt class="x-mono">Running</dt><dd data-count="running">{{ state.counts.running }}</dd></div>
+      <div><dt class="x-mono">Registered</dt><dd data-count="total">{{ state.counts.total }}</dd></div>
+      <div><dt class="x-mono">Time limit</dt><dd>{{ challenge.time_limit_seconds|limit_label }}</dd></div>
+    </dl>
+    {% endif %}
+  </div>
+
+  {% if not visible %}
+    <div class="cp-hidden">
+      <b>Results are coming soon.</b>
+      <span>The organisers will reveal the leaderboard shortly. Keep this page open.</span>
+    </div>
+  {% else %}
+    {% set podium = state.participants|selectattr('rank')|list %}
+    <div class="cp-podium" data-podium>
+      {% for place in [2, 1, 3] %}
+        {% set p = podium[place - 1] if podium|length >= place else none %}
+        <div class="cp-place cp-place-{{ place }}{{ ' is-empty' if not p }}">
+          <span class="cp-medal">{{ place }}</span>
+          <b class="cp-place-name">{{ p.name if p else 'Waiting for a finisher' }}</b>
+          <span class="cp-place-college">{{ p.college if p else '' }}</span>
+          <span class="cp-place-time">{{ p.time if p else '--:--.-' }}</span>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="cp-table" role="table" aria-label="Leaderboard">
+      <div class="cp-tr cp-th" role="row"><span role="columnheader">Rank</span><span role="columnheader">#</span><span role="columnheader">Name</span><span role="columnheader">College</span><span role="columnheader">Status</span><span role="columnheader" class="r">Time</span></div>
+      <div data-rows>
+        {% for p in state.participants %}
+          <div class="cp-tr is-{{ p.status }}{{ ' is-top' if p.rank and p.rank <= 3 }}" role="row" data-status="{{ p.status }}" data-started="{{ p.started_ms or '' }}" data-key="{{ p.number }}:{{ p.status }}">
+            <span class="cp-rank" role="cell">{{ p.rank or '–' }}</span>
+            <span class="cp-num" role="cell">#{{ p.number }}</span>
+            <span class="cp-name" role="cell">{{ p.name }}</span>
+            <span class="cp-college" role="cell">{{ p.college }}</span>
+            <span class="cp-state" role="cell">{{ p.status_label }}</span>
+            <span class="cp-time r" role="cell" data-time>{{ p.time or '--:--.-' }}</span>
+          </div>
+        {% else %}
+          <p class="cp-empty">No one has started yet. Times appear here the moment the first timer starts.</p>
+        {% endfor %}
+      </div>
+    </div>
+    <p class="cp-foot x-mono">Updates automatically · ranked by fastest time</p>
+  {% endif %}
+</section>
+{% endblock %}

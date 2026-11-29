@@ -6,6 +6,8 @@ from flask_login import current_user, login_required
 from sqlalchemy import func
 
 from app.auth.models import User
+from app.challenges import services as challenge_services
+from app.challenges.models import Challenge
 from app.extensions import db
 from app.main.analytics import build_analytics, parse_range
 from app.permissions import requires_permission
@@ -77,8 +79,27 @@ def home():
             {"event": event, "feedback": summary, "registrations": registration_count(event)}
         )
         testimonials.extend(summary["quotes"])
+    # Timed challenges share the Events section: open/live ones as cards (live
+    # first), finished ones with a public leaderboard in the completed list.
+    active_challenges = sorted(
+        Challenge.query.filter(Challenge.status.in_(("open", "live"))).all(),
+        key=lambda c: (c.status != "live", c.scheduled_at is None, c.scheduled_at or c.created_at),
+    )[:6]
+    finished_challenges = []
+    for challenge in (
+        Challenge.query.filter(Challenge.status == "finished", Challenge.leaderboard_public.is_(True))
+        .order_by(Challenge.updated_at.desc())
+        .limit(4)
+        .all()
+    ):
+        winner = next((p for rank, p in challenge_services.ranked(challenge) if rank == 1), None)
+        finished_challenges.append(
+            {"challenge": challenge, "winner": winner, "counts": challenge_services.counts(challenge)}
+        )
     return render_template(
         "landing.html",
+        active_challenges=active_challenges,
+        finished_challenges=finished_challenges,
         upcoming_events=upcoming_events,
         past_events=past_events,
         completed_events=completed,
