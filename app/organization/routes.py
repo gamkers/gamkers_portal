@@ -6,7 +6,7 @@ from sqlalchemy import func
 
 from app.extensions import db, limiter
 from app.mail import send_email
-from app.auth.models import Invitation, RolePermission, User
+from app.auth.models import Invitation, PasswordReset, RolePermission, User, UserPermission
 from app.organization.models import Organization
 from app.organization.roles import (
     assignable_roles,
@@ -46,6 +46,14 @@ def require_admin():
         flash("Only organisation admins can change these settings.", "error")
         return redirect(url_for("main.dashboard"))
     return None
+
+
+def _assignable_for(user):
+    """Roles this admin may give: the owner can also appoint other admins."""
+    roles = dict(assignable_roles(user.organization_id))
+    if user.is_owner:
+        roles = {"admin": "Admin", **roles}
+    return roles
 
 
 @organization.route("/settings/organisation", methods=["GET", "POST"])
@@ -206,7 +214,7 @@ def team():
         role = request.form.get("role", "contributor")
         name = one_line(request.form.get("name"), NAME_LIMIT)
         role_title = one_line(request.form.get("role_title"), ROLE_LIMIT)
-        if role not in assignable_roles(organization_id):
+        if role not in _assignable_for(current_user):
             flash("Choose one of the available roles.", "error")
         elif not valid_email(email):
             flash("Enter a valid email address.", "error")
@@ -247,7 +255,8 @@ def team():
         invitations=invitations,
         expired_invitation_ids={invite.id for invite in invitations if invite.expires_at <= now},
         roles=labels,
-        assignable=assignable_roles(organization_id),
+        assignable=_assignable_for(current_user),
+        member_overrides=_member_overrides(members),
         custom_roles=custom_roles(organization_id),
         permission_rows=ROLE_PERMISSIONS,
         permission_defaults=DEFAULT_ROLE_PERMISSIONS,
@@ -277,7 +286,7 @@ def resend_invitation(invitation_id):
     if denied:
         return denied
     invite = _pending_invitation(invitation_id)
-    if invite.role not in assignable_roles(invite.organization_id):
+    if invite.role not in _assignable_for(current_user):
         flash("This invitation's role no longer exists. Revoke it and invite them again.", "error")
         return redirect(url_for("organization.team"))
     try:
@@ -338,18 +347,127 @@ def update_role(user_id):
     role = request.form.get("role")
     if user.id == current_user.id:
         flash("You cannot change your own role.", "error")
-    elif role not in assignable_roles(current_user.organization_id):
-        flash(
-            "Choose the developer or contributor role, or one of your custom roles. "
-            "The single admin cannot be reassigned.",
-            "error",
-        )
-    else:
+    elif user.is_owner:
+        flash("The owner account can't be changed.", "error")
+    elif (role == "admin" or user.role == "admin") and not current_user.is_owner:
+        flash("Only the owner can make someone an admin or remove an admin.", "error")
+    elif role not in _assignable_for(current_user):
+        flash("Choose one of the available roles.", "error")
+    elif role != user.role:
         user.role = role
         user.admin_slot = None
+        # A new role starts clean: per-member adjustments were made against the old one.
+        cleared = UserPermission.query.filter_by(user_id=user.id).delete()
         db.session.commit()
-        flash("Member role updated.", "success")
-    return redirect(url_for("organization.team"))
+        flash(
+            "Role updated." + (" Their custom permissions were reset to the new role." if cleared else ""),
+            "success",
+        )
+    return redirect(url_for("organization.team") + f"#member-{user.id}")
+
+
+PASSWORD_LINK_LIFETIME = timedelta(hours=24)
+
+
+@organization.post("/settings/team/<int:user_id>/password-link")
+@login_required
+@limiter.limit("20 per hour")
+def send_password_link(user_id):
+    """Email a member a single-use link to set a new password and sign in."""
+    denied = require_admin()
+    if denied:
+        return denied
+    user = User.query.filter_by(
+        id=user_id, organization_id=current_user.organization_id
+    ).first_or_404()
+    back = redirect(url_for("organization.team") + f"#member-{user.id}")
+    if user.is_owner and not current_user.is_owner:
+        flash("Only the owner can reset the owner account's password.", "error")
+        return back
+    # Any earlier unused link stops working, so only the newest email is valid.
+    PasswordReset.query.filter_by(user_id=user.id, used_at=None).update(
+        {"used_at": utcnow()}, synchronize_session=False
+    )
+    token = new_token()
+    reset = PasswordReset(user_id=user.id, token_hash=hash_token(token), expires_at=utcnow() + PASSWORD_LINK_LIFETIME)
+    db.session.add(reset)
+    db.session.commit()
+    try:
+        link = absolute_app_url("auth.reset_password", token=token)
+        sent = send_email(
+            user.email,
+            "Set your GAMKERS PORTAL password",
+            "\n\n".join([
+                f"Hi {user.name},",
+                f"{current_user.name} sent you a link to set your GAMKERS PORTAL password. "
+                f"It works once and expires in 24 hours:\n{link}",
+                f"Then sign in at {absolute_app_url('auth.login')} with {user.email} and your new password.",
+                "If you didn't expect this, you can ignore this email; your current password keeps working.",
+            ]),
+            current_user.organization,
+        )
+    except Exception:
+        current_app.logger.exception("Password link email failed.")
+        sent = False
+    if sent:
+        flash(f"Password link sent to {user.email}. It expires in 24 hours.", "success")
+    else:
+        reset.used_at = utcnow()  # never leave a live link nobody received
+        db.session.commit()
+        flash("The password email could not be sent. Check the email settings and try again.", "error")
+    return back
+
+
+def _member_overrides(members):
+    ids = [member.id for member in members]
+    overrides = {}
+    if ids:
+        for item in UserPermission.query.filter(UserPermission.user_id.in_(ids)).all():
+            overrides.setdefault(item.user_id, {})[item.permission] = item.enabled
+    return overrides
+
+
+@organization.post("/settings/team/<int:user_id>/permissions")
+@login_required
+def update_member_permissions(user_id):
+    """Grant or remove individual permissions for one member, on top of their role."""
+    denied = require_admin()
+    if denied:
+        return denied
+    user = User.query.filter_by(
+        id=user_id, organization_id=current_user.organization_id
+    ).first_or_404()
+    back = redirect(url_for("organization.team") + f"#member-{user.id}")
+    if user.role == "admin":
+        flash("Admins already have full access, so there's nothing to adjust.", "error")
+        return back
+    existing = {item.permission: item for item in UserPermission.query.filter_by(user_id=user.id).all()}
+    if request.form.get("action") == "reset":
+        for item in existing.values():
+            db.session.delete(item)
+        db.session.commit()
+        flash(f"{user.name} is back to the {role_labels(user.organization_id).get(user.role, user.role)} role's permissions.", "success")
+        return back
+    granted = set(request.form.getlist("permission"))
+    changed = 0
+    for permission, _label in ROLE_PERMISSIONS:
+        if permission in PROTECTED_PERMISSIONS:
+            continue  # team management and permission editing stay admin-only
+        wanted = permission in granted
+        item = existing.get(permission)
+        if wanted == user.role_allows(permission):
+            if item is not None:  # matches the role again: no adjustment needed
+                db.session.delete(item)
+                changed += 1
+        elif item is None:
+            db.session.add(UserPermission(user_id=user.id, permission=permission, enabled=wanted))
+            changed += 1
+        elif item.enabled != wanted:
+            item.enabled = wanted
+            changed += 1
+    db.session.commit()
+    flash(f"Permissions for {user.name} saved." if changed else "No changes to save.", "success")
+    return back
 
 
 def _team_profile(profile_id):

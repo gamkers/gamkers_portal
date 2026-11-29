@@ -31,19 +31,23 @@ class User(UserMixin, db.Model):
         return check_password_hash(self.password_hash, password)
 
     @property
-    def is_org_admin(self):
+    def is_owner(self):
+        """The account created with `flask create-admin`: permanent, can't be changed."""
         return self.role == "admin" and self.admin_slot == 1
 
-    def has_permission(self, permission):
+    @property
+    def is_org_admin(self):
+        """Any member with the Admin role (the owner and admins they appointed)."""
+        return self.role == "admin"
+
+    def role_allows(self, permission):
+        """What the member's role grants, before any per-member adjustment."""
         if permission not in PERMISSION_NAMES:
             return False
-        if self.role == "admin" and not self.is_org_admin:
-            return False
-        if self.is_org_admin and permission in PROTECTED_PERMISSIONS:
+        if self.role == "admin":
             return True
         if permission in PROTECTED_PERMISSIONS:
             return False
-
         override = db.session.scalar(
             db.select(RolePermission.enabled).where(
                 RolePermission.organization_id == self.organization_id,
@@ -58,6 +62,23 @@ class User(UserMixin, db.Model):
             if override is not None
             else permission in DEFAULT_ROLE_PERMISSIONS.get(self.role, ())
         )
+
+    def has_permission(self, permission):
+        """Admins can do everything. Everyone else gets their role's permissions,
+        adjusted by any per-member grants or removals. Team management and
+        permission editing stay with admins whatever is saved."""
+        if permission not in PERMISSION_NAMES:
+            return False
+        if self.role == "admin":
+            return True
+        if permission in PROTECTED_PERMISSIONS:
+            return False
+        personal = db.session.scalar(
+            db.select(UserPermission.enabled).where(
+                UserPermission.user_id == self.id, UserPermission.permission == permission
+            )
+        )
+        return personal if personal is not None else self.role_allows(permission)
 
 
 class Role(db.Model):
@@ -114,3 +135,17 @@ class Invitation(db.Model):
     accepted_at = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
     organization = db.relationship("Organization")
+
+
+class UserPermission(db.Model):
+    """A per-member adjustment on top of their role: grant or remove one permission.
+
+    Only differences from the role are stored, so changing a role's permissions
+    still reaches every member who hasn't been adjusted for that permission.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    permission = db.Column(db.String(64), nullable=False)
+    enabled = db.Column(db.Boolean, nullable=False)
+    __table_args__ = (db.UniqueConstraint("user_id", "permission", name="uq_user_permission"),)

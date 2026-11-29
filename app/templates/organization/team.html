@@ -6,6 +6,41 @@
     <option value="{{ key }}" {% if key == selected %}selected{% endif %}>{{ label }}</option>
   {% endfor %}
 {% endmacro %}
+{% macro member_access(member) %}
+  {% set mine = member_overrides.get(member.id, {}) %}
+  <details class="tp-more tp-perms">
+    <summary class="button button-outline button-small">Permissions{% if mine %} <span class="tp-custom-dot" title="Custom access"></span>{% endif %}</summary>
+    <div class="tp-more-panel tp-perms-panel">
+      <p class="tp-perms-head"><b>{{ member.name }}</b><span>{{ roles.get(member.role, member.role) }} role{% if mine %} · {{ mine|length }} custom{% endif %}</span></p>
+      <form method="post" action="{{ url_for('organization.update_member_permissions', user_id=member.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <ul class="tp-perm-list">
+          {% for permission, label in permission_rows %}
+            {% if permission not in protected_permissions %}
+            <li>
+              <label class="tp-check">
+                <input type="checkbox" name="permission" value="{{ permission }}" {% if member.has_permission(permission) %}checked{% endif %}>
+                <span>{{ label }}{% if permission in mine %} <em class="tp-custom">{{ 'added' if mine[permission] else 'removed' }}</em>{% endif %}</span>
+              </label>
+            </li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+        <p class="tp-perm-note">Team management and role permissions stay with admins.</p>
+        <div class="tp-perm-actions">
+          <button class="button button-primary button-small" type="submit">Save permissions</button>
+          {% if mine %}<button class="button button-quiet button-small" type="submit" name="action" value="reset">Reset to role</button>{% endif %}
+        </div>
+      </form>
+    </div>
+  </details>
+{% endmacro %}
+{% macro password_link(member) %}
+  <form action="{{ url_for('organization.send_password_link', user_id=member.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="button button-quiet button-small" type="submit" title="Email {{ member.email }} a link to set a new password">Send password link</button>
+  </form>
+{% endmacro %}
 {% macro avatar(profile, fallback) %}
   <div class="tp-avatar">{% if profile and profile.photo_path %}<img src="{{ photo_url(profile) }}" alt="" width="56" height="56">{% else %}{{ fallback[:1]|upper }}{% endif %}</div>
 {% endmacro %}
@@ -72,7 +107,7 @@
   <div class="tp-list">
     {% for member in members %}
       {% set profile = profile_by_user.get(member.id) %}
-      <div class="tp-row">
+      <div class="tp-row" id="member-{{ member.id }}">
         {{ avatar(profile, member.name) }}
         <div class="tp-main">
           <div class="tp-name">
@@ -83,18 +118,22 @@
           <p class="tp-meta">{{ member.email }}{% if profile and profile.role_title %} · {{ profile.role_title }}{% endif %}</p>
         </div>
         <div class="tp-actions">
-          {% if member.is_org_admin %}
-            <span class="badge badge-live">Admin · single account</span>
+          {% if member.is_owner %}
+            <span class="badge badge-live">Owner · full access</span>
+          {% elif member.id == current_user.id or (member.role == 'admin' and not current_user.is_owner) %}
+            <span class="badge {{ 'badge-live' if member.role == 'admin' else 'badge-draft' }}">{{ roles.get(member.role, member.role) }}{% if member.role == 'admin' %} · full access{% endif %}</span>
           {% else %}
             <form class="role-form" action="{{ url_for('organization.update_role', user_id=member.id) }}" method="post">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <select name="role" aria-label="Role for {{ member.email }}">
-                {% if member.role not in assignable %}<option value="{{ member.role }}" selected>{{ member.role }}</option>{% endif %}
+                {% if member.role not in assignable %}<option value="{{ member.role }}" selected>{{ roles.get(member.role, member.role) }}</option>{% endif %}
                 {{ role_options(member.role) }}
               </select>
               <button class="button button-outline button-small" type="submit">Update role</button>
             </form>
           {% endif %}
+          {% if member.role != 'admin' %}{{ member_access(member) }}{% endif %}
+          {% if member.id != current_user.id and (not member.is_owner or current_user.is_owner) %}{{ password_link(member) }}{% endif %}
           {% if profile %}{{ profile_edit(profile) }}{% endif %}
         </div>
       </div>
@@ -134,7 +173,7 @@
 
   {% if loose_profiles %}
     <div class="section-title-row"><div><p class="eyebrow">NOT LINKED TO AN ACCOUNT</p><h2>Other team profiles</h2></div></div>
-    <p class="muted">Profiles created before team profiles joined team management. Invite the same email to link one to a portal account; its team ID is kept.</p>
+    <p class="muted">These people have a team ID but no portal login yet. Choose a role and click <b>Give portal access</b>: they get an email to set a password and sign in. Their team ID is kept.</p>
     <div class="tp-list">
       {% for profile in loose_profiles %}
         <div class="tp-row">
@@ -147,7 +186,17 @@
             </div>
             <p class="tp-meta">{{ profile.email }}{% if profile.role_title %} · {{ profile.role_title }}{% endif %}</p>
           </div>
-          <div class="tp-actions">{{ profile_edit(profile) }}</div>
+          <div class="tp-actions">
+            {% if profile.status != 'suspended' %}
+            <form class="role-form" action="{{ url_for('organization.team') }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="email" value="{{ profile.email }}">
+              <select name="role" aria-label="Role for {{ profile.email }}">{{ role_options('contributor') }}</select>
+              <button class="button button-primary button-small" type="submit">Give portal access</button>
+            </form>
+            {% endif %}
+            {{ profile_edit(profile) }}
+          </div>
         </div>
       {% endfor %}
     </div>

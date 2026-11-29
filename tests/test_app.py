@@ -300,14 +300,17 @@ def test_admin_can_change_role_permissions_without_granting_admin_privilege(
         assert developer.has_permission("bulk_mail.send")
         assert not db.session.get(User, user_id).has_permission("bulk_mail.send")
 
+    # The owner can appoint another admin, who then has full access.
     response = client.post(
         f"/settings/team/{user_id}/role",
         data={"role": "admin"},
         follow_redirects=True,
     )
-    assert b"Choose the developer or contributor role" in response.data
+    assert b"Role updated." in response.data
     with app.app_context():
-        assert db.session.get(User, user_id).role == "contributor"
+        promoted = db.session.get(User, user_id)
+        assert promoted.role == "admin" and not promoted.is_owner
+        assert promoted.has_permission("team.manage") and promoted.has_permission("bulk_mail.send")
 
 def test_hsts_present_on_csrf_failure(app):
     app.config["WTF_CSRF_ENABLED"] = True

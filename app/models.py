@@ -1,4 +1,4 @@
-from app.auth.models import Invitation, PasswordReset, Role, RolePermission, User
+from app.auth.models import Invitation, PasswordReset, Role, RolePermission, User, UserPermission
 from app.challenges.models import Challenge, ChallengeFeedback, ChallengeParticipant
 from app.certificates.models import CertificateBatch, CertificateRecord, CertificateUpload
 from app.extensions import db, login_manager
@@ -41,5 +41,6 @@ __all__ = [
     "Submission",
     "TeamProfile",
     "User",
+    "UserPermission",
     "utcnow",
 ]

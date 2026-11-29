@@ -80,3 +80,16 @@
   .tp-actions { grid-column: 1 / -1; justify-content: flex-start; }
   .tp-more-panel { left: 0; right: auto; width: min(300px, calc(100vw - 48px)); }
 }
+
+/* Per-member permissions */
+.tp-perms-panel { width: min(400px, 92vw); }
+.tp-perms-head { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; }
+.tp-perms-head b { color: #f3f4f6; font-size: 14px; }
+.tp-perms-head span { color: #8f998f; font-size: 12px; }
+.tp-perm-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tp-perm-list .tp-check { display: flex; align-items: flex-start; gap: 10px; color: #c3c9c4; font-size: 13px; line-height: 1.4; cursor: pointer; }
+.tp-perm-list .tp-check input { width: auto; margin-top: 2px; accent-color: #22c55e; }
+.tp-custom { margin-left: 4px; padding: 1px 6px; border: 1px solid rgba(250, 178, 25, 0.5); border-radius: 4px; color: #fbbf24; font-size: 10px; font-style: normal; text-transform: uppercase; letter-spacing: 0.04em; }
+.tp-custom-dot { display: inline-block; width: 7px; height: 7px; margin-left: 4px; border-radius: 50%; background: #fbbf24; vertical-align: middle; }
+.tp-perm-note { margin: 12px 0; color: #6f7a71; font-size: 12px; }
+.tp-perm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
