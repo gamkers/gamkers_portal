@@ -54,7 +54,7 @@
       <a href="#faq" data-section="faq">FAQ</a>
     </nav>
     <div class="x-nav-cta">
-      {% if current_user.is_authenticated %}<a class="x-btn x-btn-sm" href="{{ url_for('main.admin') }}">Admin</a>{% endif %}
+      {% if current_user.is_authenticated %}<a class="x-btn x-btn-sm" href="{{ url_for('auth.login') }}">Portal</a>{% endif %}
       <a class="x-btn x-btn-sm x-btn-acc" href="{{ DISCORD }}" target="_blank" rel="noopener noreferrer">Join community</a>
     </div>
     <button class="x-burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="x-mnav"><span></span><span></span></button>
@@ -69,7 +69,7 @@
     <a href="#faq">FAQ <span class="x-mono x-dim">10</span></a>
     <div class="x-row-btns">
       <a class="x-btn x-btn-acc" href="{{ DISCORD }}" target="_blank" rel="noopener noreferrer">Join community</a>
-      <a class="x-btn" href="{{ url_for('main.admin') }}">Admin sign in</a>
+      <a class="x-btn" href="{{ url_for('auth.login') }}">Portal sign in</a>
     </div>
   </div>
 </header>
@@ -485,24 +485,29 @@
 </section>
 
 {# ── 08 TEAM ───────────────────────────────────────────── #}
-{% set contributors = ['Narayanan','Kavin Karthikeyan','Vishal M','D. S. Kamali','Jeyaratnam Jenosan','Abarna S','M. Akash','Balasaktheeswar R','Sanjeev Kumar','Raj Kisan Sathiyan','Praveen','Aadhish','Jaiganesh','Nidhish Kumaran','Yuvaraj','Dharshan','Thiruselvam K','Sudarsan Kumar','Vinoth','Adwaith','Santhosh','Santhosh S','Sachidanand S','Vignesh M','Sneharini S','Abhilash H','Mahendiran M','Harish Balaji','Badmanaban','Abdul Aleem','Ashwanth','Vishal Muthuvel','Jayanth'] %}
+{# Leaders and contributors come from team profiles (app/team_profiles/landing.py), with built-in leaders as a fallback. #}
 <section id="team" class="x-sec">
   <div class="x-wrap">
-    {{ sechead('08', 'Our team', contributors|length ~ ' contributors') }}
+    {{ sechead('08', 'Our team', (team.contributors|length ~ ' contributors') if team.contributors else 'Leadership') }}
     <div class="x-secbody">
       <div class="x-head x-rv">
         <h2 class="x-h2">The people <span>behind Gamkers.</span></h2>
         <p class="x-lead">Security enthusiasts, developers, educators and contributors making cybersecurity learning practical and community-driven.</p>
       </div>
       <div class="x-leads" data-stagger>
-        {% for l in [['AM','Akash M.','Cybersecurity tech lead'],['BJ','Balaji','VAPT lead'],['VW','Vigneshwaran','Senior developer']] %}
-        <div class="x-lead-card"><span class="x-lead-hex">{{ l[0] }}</span><div><h3>{{ l[1] }}</h3><span class="x-mono">{{ l[2] }}</span></div></div>
+        {% for l in team.leaders %}
+        {% if l.team_id %}<a class="x-lead-card" href="{{ url_for('team_profiles.public_profile', team_id=l.team_id) }}">{% else %}<div class="x-lead-card">{% endif %}
+          <span class="x-lead-hex{{ ' has-photo' if l.photo }}">{% if l.photo %}<img src="{{ l.photo }}" alt="Photo of {{ l.name }}" width="88" height="76" loading="lazy" decoding="async">{% else %}{{ l.initials }}{% endif %}</span>
+          <div><h3>{{ l.name }}</h3><span class="x-mono">{{ l.role }}</span></div>
+        {% if l.team_id %}</a>{% else %}</div>{% endif %}
         {% endfor %}
       </div>
+      {% if team.contributors %}
       <div class="x-crew x-rv">
-        <div class="x-crew-count"><b>{{ contributors|length }}</b><span>contributors across research, content, hardware and events.</span></div>
-        <p class="x-names">{% for n in contributors %}<span>{{ n }}</span>{% if not loop.last %} <i>/</i> {% endif %}{% endfor %}</p>
+        <div class="x-crew-count"><b>{{ team.contributors|length }}</b><span>contributors across research, content, hardware and events.</span></div>
+        <p class="x-names">{% for n in team.contributors %}{% if n.team_id %}<a href="{{ url_for('team_profiles.public_profile', team_id=n.team_id) }}">{% else %}<span>{% endif %}{% if n.photo %}<img class="x-name-photo" src="{{ n.photo }}" alt="" width="28" height="28" loading="lazy" decoding="async">{% endif %}{{ n.name }}{% if n.team_id %}</a>{% else %}</span>{% endif %}{% if not loop.last %} <i>/</i> {% endif %}{% endfor %}</p>
       </div>
+      {% endif %}
       <div class="x-team-foot x-mono">
         <span>Research · Content · Hardware · Community</span>
         <a class="x-arrow-link" href="{{ url_for('team_profiles.lookup') }}">Verify a team ID {{ ic('arrow') }}</a>
@@ -586,8 +591,8 @@
       </div>
       <div class="x-socials" data-stagger>
         <a href="https://www.instagram.com/gamkers/" target="_blank" rel="noopener noreferrer"><span><small>Instagram</small><b>@gamkers</b></span>{{ ic('instagram') }}</a>
-        <a href="https://www.youtube.com/@gamkeryt/featured" target="_blank" rel="noopener noreferrer"><span><small>YouTube</small><b>Gamkers</b></span>{{ ic('youtube') }}</a>
-        <a href="{{ DISCORD }}" target="_blank" rel="noopener noreferrer"><span><small>Discord</small><b>Community</b></span>{{ ic('discord') }}</a>
+        <a href="https://www.youtube.com/@gamkeryt/featured" target="_blank" rel="noopener noreferrer"><span><small>YouTube</small><b>@gamkeryt</b></span>{{ ic('youtube') }}</a>
+        <a href="{{ DISCORD }}" target="_blank" rel="noopener noreferrer"><span><small>Discord</small><b>GAMKERS</b></span>{{ ic('discord') }}</a>
       </div>
     </div>
   </div>
@@ -611,7 +616,7 @@
         <a href="mailto:gamkers@gmail.com">{{ ic('mail') }}gamkers@gmail.com</a>
       </div>
     </div>
-    <div class="x-foot-bottom x-mono"><span>© {{ current_year }} Gamkers · gamkers.in</span><a href="{{ url_for('main.admin') }}">Admin →</a></div>
+    <div class="x-foot-bottom x-mono"><span>© {{ current_year }} Gamkers · gamkers.in</span><a href="{{ url_for('auth.login') }}">Portal login →</a></div>
   </div>
   <p class="x-wordmark" aria-hidden="true">GAMKERS</p>
 </footer>

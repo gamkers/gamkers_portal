@@ -11,24 +11,25 @@ from app.challenges.models import Challenge
 from app.extensions import db
 from app.main.analytics import build_analytics, parse_range
 from app.permissions import requires_permission
+from app.resilience import DATABASE_ERRORS, database_down, mark_database_down
+from app.team_profiles.landing import landing_team
 from app.forms.models import Form, Submission
 from app.forms.public_events import feedback_summary, registration_count
 
 main = Blueprint("main", __name__)
 
 
-@main.get("/admin")
-@main.get("/admin/")
-def admin():
-    """Admin entry point: the forms workspace, or the sign-in page first."""
-    if current_user.is_authenticated:
-        return redirect(url_for("main.dashboard"))
-    return redirect(url_for("auth.login", next=url_for("main.dashboard")))
+# @main.get("/admin")
+# @main.get("/admin/")
+# def admin():
+#     """Admin entry point: the forms workspace, or the sign-in page first."""
+#     if current_user.is_authenticated:
+#         return redirect(url_for("main.dashboard"))
+#     return redirect(url_for("auth.login", next=url_for("main.dashboard")))
 
 
-@main.get("/")
-def home():
-    # The public site is shown to everyone; admins reach the workspace via /admin.
+def _load_events():
+    """Public events for the landing page: (upcoming, completed-with-feedback)."""
     # Public events = published, top-level (non-feedback) forms. Open ones are
     # upcoming/registerable; closed ones are shown as past events.
     upcoming_events = (
@@ -54,6 +55,53 @@ def home():
         .limit(6)
         .all()
     )
+    # Completed events with anonymous rating totals and consented quotes.
+    completed = []
+    for event in past_events:
+        summary = feedback_summary(event, quote_limit=3)
+        completed.append(
+            {"event": event, "feedback": summary, "registrations": registration_count(event)}
+        )
+    return upcoming_events, past_events, completed
+
+
+def _load_challenges():
+    """Timed challenges for the Events section: (open/live cards, finished with winners)."""
+    # Live first, then by date; finished ones only when their leaderboard is public.
+    active_challenges = sorted(
+        Challenge.query.filter(Challenge.status.in_(("open", "live"))).all(),
+        key=lambda c: (c.status != "live", c.scheduled_at is None, c.scheduled_at or c.created_at),
+    )[:6]
+    finished_challenges = []
+    for challenge in (
+        Challenge.query.filter(Challenge.status == "finished", Challenge.leaderboard_public.is_(True))
+        .order_by(Challenge.updated_at.desc())
+        .limit(4)
+        .all()
+    ):
+        winner = next((p for rank, p in challenge_services.ranked(challenge) if rank == 1), None)
+        finished_challenges.append(
+            {"challenge": challenge, "winner": winner, "counts": challenge_services.counts(challenge)}
+        )
+    return active_challenges, finished_challenges
+
+
+@main.get("/")
+def home():
+    # The public site is shown to everyone; it must stay up when the database is
+    # not: events and testimonials then render empty and the team uses its
+    # built-in list, instead of the visitor getting an error.
+    upcoming_events, past_events, completed = [], [], []
+    active_challenges, finished_challenges = [], []
+    if not database_down():
+        try:
+            upcoming_events, past_events, completed = _load_events()
+            active_challenges, finished_challenges = _load_challenges()
+        except DATABASE_ERRORS as error:
+            mark_database_down(error)
+            upcoming_events, past_events, completed = [], [], []
+            active_challenges, finished_challenges = [], []
+    testimonials = [quote for item in completed for quote in item["feedback"]["quotes"]]
     # "Next event" ticket: the event an admin chose to feature, otherwise the
     # soonest event that has not started yet. Event times are stored naive in
     # the event's own timezone.
@@ -70,32 +118,6 @@ def home():
         if starts > now_utc:
             next_event, next_event_iso = event, starts.isoformat()
             break
-    # Completed events with anonymous rating totals and consented quotes.
-    completed = []
-    testimonials = []
-    for event in past_events:
-        summary = feedback_summary(event, quote_limit=3)
-        completed.append(
-            {"event": event, "feedback": summary, "registrations": registration_count(event)}
-        )
-        testimonials.extend(summary["quotes"])
-    # Timed challenges share the Events section: open/live ones as cards (live
-    # first), finished ones with a public leaderboard in the completed list.
-    active_challenges = sorted(
-        Challenge.query.filter(Challenge.status.in_(("open", "live"))).all(),
-        key=lambda c: (c.status != "live", c.scheduled_at is None, c.scheduled_at or c.created_at),
-    )[:6]
-    finished_challenges = []
-    for challenge in (
-        Challenge.query.filter(Challenge.status == "finished", Challenge.leaderboard_public.is_(True))
-        .order_by(Challenge.updated_at.desc())
-        .limit(4)
-        .all()
-    ):
-        winner = next((p for rank, p in challenge_services.ranked(challenge) if rank == 1), None)
-        finished_challenges.append(
-            {"challenge": challenge, "winner": winner, "counts": challenge_services.counts(challenge)}
-        )
     return render_template(
         "landing.html",
         active_challenges=active_challenges,
@@ -106,6 +128,7 @@ def home():
         testimonials=testimonials[:6],
         next_event=next_event,
         next_event_iso=next_event_iso,
+        team=landing_team(),
     )
 
 

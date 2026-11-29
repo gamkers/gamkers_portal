@@ -740,3 +740,14 @@ button { font: inherit; color: inherit; }
 .x-ev-ch.is-live:hover .x-ch-clock { color: var(--ink); }
 .x-done .score .ic { color: var(--acc); }
 
+
+/* Team section from profiles: linked cards, uploaded photos (PR #10, ported to the redesign) */
+a.x-lead-card { color: inherit; transition: background 0.2s; }
+a.x-lead-card:hover { background: var(--ink-2); }
+.x-lead-hex.has-photo { background: var(--line-2); }
+.x-lead-hex img { width: 100%; height: 100%; object-fit: cover; }
+.x-names a { display: inline-block; color: inherit; transition: color 0.2s, transform 0.25s; }
+.x-names a:hover { color: var(--paper); transform: translateY(-3px); }
+.x-name-photo { display: inline-block; width: 1.05em; height: 1.05em; margin-right: 0.3em; border-radius: 50%; object-fit: cover; vertical-align: -0.12em; filter: grayscale(1); transition: filter 0.2s; }
+.x-names a:hover .x-name-photo, .x-names span:hover .x-name-photo { filter: none; }
+.x-lead-card:hover .x-lead-hex.has-photo { transform: scale(1.06); }
