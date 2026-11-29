@@ -17,7 +17,8 @@ ROLE_PERMISSIONS = (
     ("certificates.manage", "Generate and manage certificates"),
     ("bulk_mail.send", "Import contacts and send bulk mail"),
     ("team_profiles.manage", "Invite and manage GAMKERS team profiles and IDs"),
-    ("challenges.manage", "Run timed challenges: control desk, results and exports"),
+    ("challenges.manage", "Create and manage timed challenges, results and exports (includes the control desk)"),
+    ("challenges.desk", "Challenge control desk: start/stop timers and add walk-ins"),
     ("settings.manage", "Change workspace and email settings"),
     ("team.manage", "Invite and manage team members"),
     ("permissions.manage", "Change role permissions"),
@@ -43,6 +44,21 @@ def requires_permission(permission):
         @wraps(view)
         def wrapped(*args, **kwargs):
             if not current_user.has_permission(permission):
+                flash("You do not have permission to access that feature.", "error")
+                return redirect(url_for("main.dashboard"))
+            return view(*args, **kwargs)
+
+        return wrapped
+
+    return decorator
+
+
+def requires_any_permission(*permissions):
+    """Allow the view when the user holds at least one of ``permissions``."""
+    def decorator(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if not any(current_user.has_permission(permission) for permission in permissions):
                 flash("You do not have permission to access that feature.", "error")
                 return redirect(url_for("main.dashboard"))
             return view(*args, **kwargs)

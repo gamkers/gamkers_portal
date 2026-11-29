@@ -40,7 +40,7 @@ from app.challenges.models import (
 from app.extensions import db, limiter
 from app.mail import send_email
 from app.organization.models import Organization
-from app.permissions import requires_permission
+from app.permissions import requires_any_permission, requires_permission
 from app.urls import absolute_app_url
 
 challenges = Blueprint("challenges", __name__)
@@ -91,18 +91,22 @@ def _public_url(endpoint, challenge):
 
 @challenges.get("/challenges")
 @login_required
-@requires_permission("challenges.manage")
+@requires_any_permission("challenges.manage", "challenges.desk")
 def admin_list():
     items = db.session.scalars(
         db.select(Challenge)
         .where(Challenge.organization_id == current_user.organization_id)
         .order_by(Challenge.created_at.desc())
     ).all()
+    can_manage = current_user.has_permission("challenges.manage")
+    if not can_manage:  # volunteers only see challenges they can run
+        items = [item for item in items if item.status in ("open", "live")]
     return render_template(
         "challenges/admin_list.html",
         challenges=items,
         counts={item.id: services.counts(item) for item in items},
         values={"limit_minutes": 30, "limit_seconds": 0},
+        can_manage=can_manage,
     )
 
 
@@ -122,6 +126,7 @@ def admin_create():
             challenges=items,
             counts={item.id: services.counts(item) for item in items},
             values=request.form,
+            can_manage=True,
         ), 400
     challenge = Challenge(
         organization_id=current_user.organization_id,
@@ -278,7 +283,7 @@ def admin_export(challenge_id, fmt):
 
 @challenges.get("/challenges/<int:challenge_id>/desk")
 @login_required
-@requires_permission("challenges.manage")
+@requires_any_permission("challenges.manage", "challenges.desk")
 def desk(challenge_id):
     challenge = _own_challenge(challenge_id)
     services.sweep_time_up(challenge)
@@ -289,12 +294,13 @@ def desk(challenge_id):
         tally=services.counts(challenge),
         labels=services.STATUS_LABELS,
         now_ms=services.now_ms(),
+        can_manage=current_user.has_permission("challenges.manage"),
     )
 
 
 @challenges.get("/challenges/<int:challenge_id>/state.json")
 @login_required
-@requires_permission("challenges.manage")
+@requires_any_permission("challenges.manage", "challenges.desk")
 def desk_state(challenge_id):
     challenge = _own_challenge(challenge_id)
     services.sweep_time_up(challenge)
@@ -305,7 +311,7 @@ def desk_state(challenge_id):
 
 @challenges.post("/challenges/<int:challenge_id>/participants")
 @login_required
-@requires_permission("challenges.manage")
+@requires_any_permission("challenges.manage", "challenges.desk")
 def desk_add(challenge_id):
     challenge = _own_challenge(challenge_id)
     data, errors = services.validate_participant(request.form)
@@ -330,13 +336,15 @@ def desk_add(challenge_id):
 
 @challenges.post("/challenges/<int:challenge_id>/participants/<int:participant_id>/<action>")
 @login_required
-@requires_permission("challenges.manage")
+@requires_any_permission("challenges.manage", "challenges.desk")
 def desk_action(challenge_id, participant_id, action):
     challenge = _own_challenge(challenge_id)
     participant = db.session.get(ChallengeParticipant, participant_id)
     if participant is None or participant.challenge_id != challenge.id:
         abort(404)
     services.sweep_time_up(challenge)
+    if action in ("disqualify", "delete") and not current_user.has_permission("challenges.manage"):
+        abort(403)
     error = None
     if action == "start":
         if challenge.status != STATUS_LIVE:

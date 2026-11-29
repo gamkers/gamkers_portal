@@ -246,3 +246,7 @@
 .ch-fb-bar em.w-90 { width: 90%; }
 .ch-fb-bar em.w-95 { width: 95%; }
 .ch-fb-bar em.w-100 { width: 100%; }
+
+/* Volunteer (desk-only) view */
+.ch-card-go { margin-top: 6px; color: #4ade80; font-size: 13px; font-weight: 600; }
+.dk-banner-hint { color: #fbbf24; font-size: 13px; font-weight: 600; }

@@ -295,3 +295,55 @@ def test_cards_open_challenge_page_with_leaderboard_button_and_finished_shows_re
     response = client.get(f"/c/{challenge.public_id}")
     assert response.status_code == 302 and response.headers["Location"].endswith(f"/c/{challenge.public_id}/leaderboard")
     assert client.post(f"/c/{challenge.public_id}", data=_student("Late Lou", "lou@example.com")).status_code == 302
+
+
+def test_control_desk_permission_runs_timers_but_cannot_manage(client, outbox, clock):
+    from app.auth.models import RolePermission, User
+
+    _sign_in(client)
+    live = _create(client, title="Desk Duty", status="live")
+    _create(client, title="Still Drafting")
+    client.post(f"/challenges/{live.id}/participants", data=_student("Runner Ravi", "ravi@example.com"))
+    ravi = ChallengeParticipant.query.one()
+    admin = User.query.filter_by(email=ADMIN_EMAIL).one()
+    volunteer = User(organization_id=admin.organization_id, name="Vol Unteer", email="vol@example.com", role="contributor")
+    volunteer.set_password("volunteer-password-2026")
+    db.session.add(volunteer)
+    db.session.commit()
+    client.post("/logout")
+
+    # Without the permission a contributor can't reach challenges at all
+    client.post("/login", data={"email": "vol@example.com", "password": "volunteer-password-2026"})
+    assert client.get(f"/challenges/{live.id}/desk").status_code == 302
+    assert b"Challenges</a>" not in client.get("/dashboard").data
+    client.post("/logout")
+
+    db.session.add(RolePermission(organization_id=admin.organization_id, role="contributor",
+                                  permission="challenges.desk", enabled=True))
+    db.session.commit()
+    client.post("/login", data={"email": "vol@example.com", "password": "volunteer-password-2026"})
+
+    listing = client.get("/challenges").get_data(as_text=True)
+    assert "Desk Duty" in listing and "Still Drafting" not in listing  # only runnable challenges
+    assert "Create a challenge" not in listing and f"/challenges/{live.id}/desk" in listing
+    desk = client.get(f"/challenges/{live.id}/desk").get_data(as_text=True)
+    assert "Control desk" in desk and "End challenge" not in desk and "Details &amp; export" not in desk
+
+    assert _act(client, live, ravi, "start").status_code == 200
+    clock["now"] += 30_000
+    assert _act(client, live, ravi, "stop").get_json()["state"]["participants"][0]["time"] == "00:30.0"
+    assert _act(client, live, ravi, "reset").status_code == 200
+    added = client.post(f"/challenges/{live.id}/participants", data=_student("Walk In", "walk@example.com"),
+                        headers={"X-Requested-With": "fetch"})
+    assert added.get_json()["ok"] is True
+
+    # Organiser-only actions stay locked
+    assert _act(client, live, ravi, "disqualify").status_code == 403
+    assert _act(client, live, ravi, "delete").status_code == 403
+    assert client.get(f"/challenges/{live.id}").status_code == 302
+    assert client.get(f"/challenges/{live.id}/export.csv").status_code == 302
+    client.post(f"/challenges/{live.id}/status", data={"status": "finished"})
+    client.post("/challenges", data={"title": "Sneaky", "limit_minutes": 5, "limit_seconds": 0})
+    db.session.expire_all()
+    assert db.session.get(Challenge, live.id).status == "live"
+    assert Challenge.query.filter_by(title="Sneaky").count() == 0

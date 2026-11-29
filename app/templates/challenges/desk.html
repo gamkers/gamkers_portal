@@ -17,12 +17,12 @@
 
   <div class="dk-head">
     <div>
-      <p class="eyebrow"><a href="{{ url_for('challenges.admin_detail', challenge_id=challenge.id) }}">{{ challenge.title|upper }}</a> <span aria-hidden="true">/</span> CONTROL DESK</p>
+      <p class="eyebrow">{% if can_manage %}<a href="{{ url_for('challenges.admin_detail', challenge_id=challenge.id) }}">{{ challenge.title|upper }}</a>{% else %}<a href="{{ url_for('challenges.admin_list') }}">{{ challenge.title|upper }}</a>{% endif %} <span aria-hidden="true">/</span> CONTROL DESK</p>
       <h1>Control desk</h1>
       <p class="muted">Time limit <b>{{ challenge.time_limit_seconds|limit_label }}</b> · times are recorded on the server, so refreshing or switching devices is safe.</p>
     </div>
     <div class="dk-head-links">
-      {% if challenge.status in ('open', 'live') %}
+      {% if can_manage and challenge.status in ('open', 'live') %}
       <details class="ch-end">
         <summary class="button ch-end-btn">End challenge</summary>
         <div class="ch-end-panel">
@@ -38,7 +38,7 @@
       </details>
       {% endif %}
       <a class="button button-outline button-small" href="{{ url_for('challenges.leaderboard', public_id=challenge.public_id) }}" target="_blank" rel="noopener">Leaderboard ↗</a>
-      <a class="button button-quiet button-small" href="{{ url_for('challenges.admin_detail', challenge_id=challenge.id) }}">Details &amp; export</a>
+      {% if can_manage %}<a class="button button-quiet button-small" href="{{ url_for('challenges.admin_detail', challenge_id=challenge.id) }}">Details &amp; export</a>{% endif %}
     </div>
   </div>
 
@@ -46,12 +46,14 @@
     <div class="dk-banner">
       <div><b>{{ 'This challenge has finished.' if challenge.status == 'finished' else 'Timers are locked until the challenge is live.' }}</b>
         <span>{{ 'Reopen it as Live to start more timers.' if challenge.status == 'finished' else 'Go live when students are seated and ready.' }}</span></div>
+      {% if can_manage %}
       <form method="post" action="{{ url_for('challenges.admin_status', challenge_id=challenge.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="status" value="live">
         <input type="hidden" name="next" value="{{ url_for('challenges.desk', challenge_id=challenge.id) }}">
         <button class="button button-primary" type="submit">Go live</button>
       </form>
+      {% else %}<span class="dk-banner-hint">An organiser needs to set it live.</span>{% endif %}
     </div>
   {% endif %}
 

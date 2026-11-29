@@ -7,10 +7,15 @@
     <div>
       <p class="eyebrow">GAMKERS ADMIN <span aria-hidden="true">/</span> CHALLENGES</p>
       <h1>Timed challenges</h1>
+      {% if can_manage %}
       <p class="muted">Offline challenges where students register themselves, volunteers start and stop each timer, and a live leaderboard ranks everyone by time.</p>
+      {% else %}
+      <p class="muted">Challenges you can run at the venue. Open one to use its control desk and start or stop each student's timer.</p>
+      {% endif %}
     </div>
   </div>
 
+  {% if can_manage %}
   <form class="panel ch-create" method="post" action="{{ url_for('challenges.admin_create') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="ch-create-head">
@@ -29,6 +34,7 @@
     </div>
     <div class="ch-actions"><button class="button button-primary" type="submit">Create challenge ↗</button></div>
   </form>
+  {% endif %}
 
   <div class="section-title-row">
     <div><p class="eyebrow">YOUR CHALLENGES</p><h2>All challenges</h2></div>
@@ -39,7 +45,7 @@
     <div class="ch-list">
       {% for c in challenges %}
         {% set n = counts[c.id] %}
-        <a class="ch-card" href="{{ url_for('challenges.admin_detail', challenge_id=c.id) }}">
+        <a class="ch-card" href="{{ url_for('challenges.admin_detail' if can_manage else 'challenges.desk', challenge_id=c.id) }}">
           <div class="ch-card-top">
             <span class="ch-status ch-status-{{ c.status }}">{{ c.status|capitalize }}</span>
             <span class="ch-limit-pill">{{ c.time_limit_seconds|limit_label }}</span>
@@ -51,14 +57,15 @@
             <span><b>{{ n.running }}</b> running</span>
             <span><b>{{ n.finished }}</b> finished</span>
           </div>
+          {% if not can_manage %}<span class="ch-card-go">Open control desk →</span>{% endif %}
         </a>
       {% endfor %}
     </div>
   {% else %}
     <div class="empty-state">
       <div class="empty-mark" aria-hidden="true">⏱</div>
-      <h3>No challenges yet</h3>
-      <p>Create your first timed challenge above.</p>
+      <h3>{{ 'No challenges yet' if can_manage else 'No challenges to run right now' }}</h3>
+      <p>{{ 'Create your first timed challenge above.' if can_manage else 'Challenges appear here once an organiser opens registration or sets them live.' }}</p>
     </div>
   {% endif %}
 </section>
