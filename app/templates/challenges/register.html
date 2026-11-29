@@ -1,0 +1,45 @@
+{% extends 'challenges/_public.html' %}
+{% from 'team_profiles/_ic.html' import ic %}
+{% block nav %}<a class="x-btn x-btn-sm" href="{{ url_for('challenges.leaderboard', public_id=challenge.public_id) }}">Leaderboard</a>{% endblock %}
+{% block content %}
+<section class="x-wrap cp-reg">
+  <div class="cp-reg-info">
+    <span class="x-mono cp-kicker">{% if challenge.status == 'live' %}<span class="x-live"></span> Live now{% elif challenge.accepts_registrations %}Registration open{% else %}Registration closed{% endif %}</span>
+    <h1 class="cp-title">{{ challenge.title }}</h1>
+    {% if challenge.description %}<p class="cp-desc">{{ challenge.description }}</p>{% endif %}
+    <dl class="cp-facts">
+      <div><dt class="x-mono">Time limit</dt><dd>{{ challenge.time_limit_seconds|limit_label }}</dd></div>
+      {% if challenge.scheduled_at %}<div><dt class="x-mono">When</dt><dd>{{ challenge.scheduled_at.strftime('%a, %d %b %Y · %I:%M %p') }}</dd></div>{% endif %}
+      {% if challenge.venue %}<div><dt class="x-mono">Venue</dt><dd>{{ challenge.venue }}</dd></div>{% endif %}
+    </dl>
+    <ol class="cp-how">
+      <li><span class="x-mono">01</span>Register below and note your participant number.</li>
+      <li><span class="x-mono">02</span>At the venue, a volunteer starts your timer when you begin.</li>
+      <li><span class="x-mono">03</span>Finish fast: the volunteer stops your timer and you go up the leaderboard.</li>
+    </ol>
+    <a class="x-btn cp-board-btn{{ ' is-live' if challenge.status == 'live' }}" href="{{ url_for('challenges.leaderboard', public_id=challenge.public_id) }}">
+      {% if challenge.status == 'live' %}<span class="x-live"></span> Watch the live leaderboard{% else %}{{ ic('trophy', 'ic-sm') }} View the leaderboard{% endif %} {{ ic('arrow') }}
+    </a>
+  </div>
+
+  <div class="cp-reg-card">
+    {% if challenge.accepts_registrations %}
+      <h2>Register</h2>
+      <p class="cp-muted">One registration per email. You'll get your participant number by email.</p>
+      <form method="post" class="cp-form" data-submit-once>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="cp-hp" aria-hidden="true"><label>Leave this empty<input name="hp_website" tabindex="-1" autocomplete="off"></label></div>
+        <label><span>Full name <i>*</i></span><input name="name" value="{{ values.name }}" maxlength="120" required autocomplete="name"></label>
+        <label><span>Email <i>*</i></span><input name="email" type="email" value="{{ values.email }}" maxlength="255" required autocomplete="email"></label>
+        <label><span>College / organisation <i>*</i></span><input name="college" value="{{ values.college }}" maxlength="160" required autocomplete="organization"></label>
+        <label><span>Phone <em>(optional)</em></span><input name="phone" type="tel" value="{{ values.phone }}" maxlength="24" autocomplete="tel"></label>
+        <button class="x-btn x-btn-acc cp-submit" type="submit">Register for the challenge {{ ic('arrow') }}</button>
+      </form>
+    {% else %}
+      <h2>Registration is closed</h2>
+      <p class="cp-muted">{% if challenge.status == 'finished' %}This challenge has finished. See how everyone did on the leaderboard.{% else %}Registration isn't open right now. Check back soon or ask a volunteer at the venue.{% endif %}</p>
+      <a class="x-btn x-btn-acc" href="{{ url_for('challenges.leaderboard', public_id=challenge.public_id) }}">View leaderboard {{ ic('arrow') }}</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

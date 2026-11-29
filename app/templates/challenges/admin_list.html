@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Challenges · GAMKERS ADMIN{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/challenge-admin.css') }}">{% endblock %}
+{% block content %}
+<section class="workspace-wrap">
+  <div class="workspace-heading">
+    <div>
+      <p class="eyebrow">GAMKERS ADMIN <span aria-hidden="true">/</span> CHALLENGES</p>
+      <h1>Timed challenges</h1>
+      <p class="muted">Offline challenges where students register themselves, volunteers start and stop each timer, and a live leaderboard ranks everyone by time.</p>
+    </div>
+  </div>
+
+  <form class="panel ch-create" method="post" action="{{ url_for('challenges.admin_create') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="ch-create-head">
+      <p class="eyebrow">NEW CHALLENGE</p>
+      <h2>Create a challenge</h2>
+      <p class="muted">It starts as a draft. Open registration when you're ready to share the sign-up link.</p>
+    </div>
+    <div class="ch-grid">
+      <label class="ch-span-2"><span>Title</span><input name="title" maxlength="160" required value="{{ values.get('title', '') }}" placeholder="e.g. Hardware Hacking Speedrun"></label>
+      <label><span>Time limit</span>
+        <span class="ch-limit"><input name="limit_minutes" type="number" min="0" max="720" value="{{ values.get('limit_minutes', 30) }}" aria-label="Minutes"><em>min</em><input name="limit_seconds" type="number" min="0" max="59" value="{{ values.get('limit_seconds', 0) }}" aria-label="Seconds"><em>sec</em></span>
+      </label>
+      <label><span>Date &amp; time <i>(optional)</i></span><input name="scheduled_at" type="datetime-local" value="{{ values.get('scheduled_at', '') }}"></label>
+      <label class="ch-span-2"><span>Venue <i>(optional)</i></span><input name="venue" maxlength="255" value="{{ values.get('venue', '') }}" placeholder="e.g. Lab 3, Main Block"></label>
+      <label class="ch-span-4"><span>Description <i>(optional)</i></span><textarea name="description" rows="3" maxlength="4000" placeholder="What students will do and any rules">{{ values.get('description', '') }}</textarea></label>
+    </div>
+    <div class="ch-actions"><button class="button button-primary" type="submit">Create challenge ↗</button></div>
+  </form>
+
+  <div class="section-title-row">
+    <div><p class="eyebrow">YOUR CHALLENGES</p><h2>All challenges</h2></div>
+    <span class="form-count">{{ challenges|length }} {{ 'challenge' if challenges|length == 1 else 'challenges' }}</span>
+  </div>
+
+  {% if challenges %}
+    <div class="ch-list">
+      {% for c in challenges %}
+        {% set n = counts[c.id] %}
+        <a class="ch-card" href="{{ url_for('challenges.admin_detail', challenge_id=c.id) }}">
+          <div class="ch-card-top">
+            <span class="ch-status ch-status-{{ c.status }}">{{ c.status|capitalize }}</span>
+            <span class="ch-limit-pill">{{ c.time_limit_seconds|limit_label }}</span>
+          </div>
+          <h3>{{ c.title }}</h3>
+          <p class="muted">{% if c.scheduled_at %}{{ c.scheduled_at.strftime('%d %b %Y · %I:%M %p') }}{% else %}No date set{% endif %}{% if c.venue %} · {{ c.venue }}{% endif %}</p>
+          <div class="ch-card-stats">
+            <span><b>{{ n.total }}</b> registered</span>
+            <span><b>{{ n.running }}</b> running</span>
+            <span><b>{{ n.finished }}</b> finished</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-mark" aria-hidden="true">⏱</div>
+      <h3>No challenges yet</h3>
+      <p>Create your first timed challenge above.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

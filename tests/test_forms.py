@@ -87,7 +87,7 @@ class FormsGamkersTestCase(unittest.TestCase):
             "css/community.css",
             "css/landing.css",
             "js/community.js",
-            "js/landing-fit.js",
+            "js/landing.js",
             "img/sponsors/m5stack.svg",
         ):
             self.assertEqual(self.client.get(f"/static/{asset}").status_code, 200)

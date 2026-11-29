@@ -1,0 +1,20 @@
+{% extends 'challenges/_public.html' %}
+{% from 'team_profiles/_ic.html' import ic %}
+{% block title %}You're registered · {{ challenge.title }}{% endblock %}
+{% block content %}
+<section class="x-wrap cp-done">
+  <span class="x-mono cp-kicker">{{ ic('check', 'ic-sm') }} Registered</span>
+  <h1 class="cp-title">You're in{% if participant %}, {{ participant.name.split(' ')[0] }}{% endif %}.</h1>
+  {% if participant %}
+    <div class="cp-ticket">
+      <span class="x-mono">Your participant number</span>
+      <b>#{{ participant.number }}</b>
+      <span class="cp-muted">Tell this number to the volunteer at the desk when you arrive.</span>
+    </div>
+    <p class="cp-muted">We've emailed your number to {{ participant.email }}. Time limit: {{ challenge.time_limit_seconds|limit_label }}{% if challenge.venue %} · {{ challenge.venue }}{% endif %}.</p>
+  {% else %}
+    <p class="cp-muted">Thanks, your registration was received.</p>
+  {% endif %}
+  <a class="x-btn x-btn-acc" href="{{ url_for('challenges.leaderboard', public_id=challenge.public_id) }}">Open the live leaderboard {{ ic('arrow') }}</a>
+</section>
+{% endblock %}

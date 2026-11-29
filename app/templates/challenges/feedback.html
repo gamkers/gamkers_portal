@@ -1,0 +1,44 @@
+{% extends 'challenges/_public.html' %}
+{% from 'team_profiles/_ic.html' import ic %}
+{% block title %}Feedback · {{ challenge.title }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="x-wrap cp-fb">
+  <div class="cp-fb-intro">
+    <span class="x-mono cp-kicker">{{ ic('message', 'ic-sm') }} Your feedback</span>
+    <h1 class="cp-title">How was {{ challenge.title }}, {{ participant.name.split(' ')[0] }}?</h1>
+    <div class="cp-fb-result">
+      {% if participant.status == 'finished' and rank %}
+        <span class="x-mono">Your result</span>
+        <b>{{ participant.elapsed_ms|race_time }}</b>
+        <span>Rank #{{ rank }} of {{ finishers }}</span>
+      {% else %}
+        <span class="x-mono">Your result</span>
+        <b>Time up</b>
+        <span>You took on the full {{ challenge.time_limit_seconds|limit_label }}</span>
+      {% endif %}
+    </div>
+    <p class="cp-muted">Your answers help us make the next challenge better. It takes less than a minute.</p>
+  </div>
+
+  <form class="cp-reg-card cp-form cp-fb-form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if updating %}<p class="cp-fb-note">You've already sent feedback. You can update it below.</p>{% endif %}
+    <fieldset class="cp-stars-field">
+      <legend>Overall, how would you rate it? <i>*</i></legend>
+      <div class="cp-stars">
+        {% for stars in [5, 4, 3, 2, 1] %}
+          <input type="radio" id="rating-{{ stars }}" name="rating" value="{{ stars }}" {% if values.rating == stars %}checked{% endif %} required>
+          <label for="rating-{{ stars }}" title="{{ labels[stars] }}">{{ ic('star') }}<span class="cp-sr">{{ stars }} star{{ 's' if stars != 1 }}: {{ labels[stars] }}</span></label>
+        {% endfor %}
+      </div>
+      <div class="cp-stars-scale x-mono"><span>Poor</span><span>Excellent</span></div>
+    </fieldset>
+    <label><span>What did you enjoy? Anything we should improve?</span>
+      <textarea name="comment" rows="5" maxlength="{{ limit }}" placeholder="The challenge, the venue, the volunteers, the difficulty…">{{ values.comment }}</textarea>
+    </label>
+    <label class="cp-check"><input type="checkbox" name="public_consent" value="yes" {% if values.public_consent %}checked{% endif %}> GAMKERS may feature my feedback publicly (first name and college only)</label>
+    <button class="x-btn x-btn-acc cp-submit" type="submit">{{ 'Update feedback' if updating else 'Send feedback' }} {{ ic('arrow') }}</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'challenges/_public.html' %}
+{% block title %}Feedback link not valid · GAMKERS{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="x-wrap cp-done">
+  <span class="x-mono cp-kicker">Feedback</span>
+  <h1 class="cp-title">This feedback link isn't valid.</h1>
+  <p class="cp-muted">Feedback links are personal and come from your challenge email. If you were sent a newer email, use the link in that one, or ask the GAMKERS team to resend it.</p>
+  <a class="x-btn" href="{{ url_for('main.home') }}">Go to the GAMKERS site</a>
+</section>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'challenges/_public.html' %}
+{% from 'team_profiles/_ic.html' import ic %}
+{% block title %}Thanks for your feedback · {{ challenge.title }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="x-wrap cp-done">
+  <span class="x-mono cp-kicker">{{ ic('check', 'ic-sm') }} Feedback received</span>
+  <h1 class="cp-title">Thank you, {{ participant.name.split(' ')[0] }}.</h1>
+  <p class="cp-muted">Your feedback on {{ challenge.title }} helps us shape the next one. You can use the same link from your email to change it later.</p>
+  <a class="x-btn x-btn-acc" href="{{ url_for('challenges.leaderboard', public_id=challenge.public_id) }}">See the final results {{ ic('arrow') }}</a>
+</section>
+{% endblock %}

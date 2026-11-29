@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Control desk · {{ challenge.title }}{% endblock %}
+{% block head %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/challenge-admin.css') }}">
+<script src="{{ url_for('static', filename='js/challenge-desk.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<section class="workspace-wrap dk"
+  data-desk
+  data-state-url="{{ url_for('challenges.desk_state', challenge_id=challenge.id) }}"
+  data-action-url="{{ url_for('challenges.desk_action', challenge_id=challenge.id, participant_id=0, action='ACTION')|replace('/0/', '/PID/') }}"
+  data-add-url="{{ url_for('challenges.desk_add', challenge_id=challenge.id) }}"
+  data-server-now="{{ now_ms }}"
+  data-limit="{{ challenge.time_limit_ms }}"
+  data-status="{{ challenge.status }}">
+
+  <div class="dk-head">
+    <div>
+      <p class="eyebrow"><a href="{{ url_for('challenges.admin_detail', challenge_id=challenge.id) }}">{{ challenge.title|upper }}</a> <span aria-hidden="true">/</span> CONTROL DESK</p>
+      <h1>Control desk</h1>
+      <p class="muted">Time limit <b>{{ challenge.time_limit_seconds|limit_label }}</b> · times are recorded on the server, so refreshing or switching devices is safe.</p>
+    </div>
+    <div class="dk-head-links">
+      {% if challenge.status in ('open', 'live') %}
+      <details class="ch-end">
+        <summary class="button ch-end-btn">End challenge</summary>
+        <div class="ch-end-panel">
+          <b>End “{{ challenge.title }}”?</b>
+          <p>Anyone still running is stopped as <b>Time up</b>, registration closes and the leaderboard shows final results. You can reopen it later if needed.</p>
+          <form method="post" action="{{ url_for('challenges.admin_status', challenge_id=challenge.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" value="finished">
+            <input type="hidden" name="next" value="{{ url_for('challenges.desk', challenge_id=challenge.id) }}">
+            <button class="button ch-end-confirm" type="submit">Yes, end challenge</button>
+          </form>
+        </div>
+      </details>
+      {% endif %}
+      <a class="button button-outline button-small" href="{{ url_for('challenges.leaderboard', public_id=challenge.public_id) }}" target="_blank" rel="noopener">Leaderboard ↗</a>
+      <a class="button button-quiet button-small" href="{{ url_for('challenges.admin_detail', challenge_id=challenge.id) }}">Details &amp; export</a>
+    </div>
+  </div>
+
+  {% if challenge.status != 'live' %}
+    <div class="dk-banner">
+      <div><b>{{ 'This challenge has finished.' if challenge.status == 'finished' else 'Timers are locked until the challenge is live.' }}</b>
+        <span>{{ 'Reopen it as Live to start more timers.' if challenge.status == 'finished' else 'Go live when students are seated and ready.' }}</span></div>
+      <form method="post" action="{{ url_for('challenges.admin_status', challenge_id=challenge.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="status" value="live">
+        <input type="hidden" name="next" value="{{ url_for('challenges.desk', challenge_id=challenge.id) }}">
+        <button class="button button-primary" type="submit">Go live</button>
+      </form>
+    </div>
+  {% endif %}
+
+  <div class="dk-stats">
+    <div><b data-count="registered">{{ tally.registered }}</b><span>Waiting</span></div>
+    <div class="run"><b data-count="running">{{ tally.running }}</b><span>Running</span></div>
+    <div><b data-count="finished">{{ tally.finished }}</b><span>Finished</span></div>
+    <div><b data-count="time_up">{{ tally.time_up }}</b><span>Time up</span></div>
+  </div>
+
+  <div class="dk-tools">
+    <input class="dk-search" type="search" placeholder="Search name, college or #number" aria-label="Search participants" data-search>
+    <div class="dk-filters" role="group" aria-label="Filter">
+      <button type="button" class="is-on" data-filter="all">All</button>
+      <button type="button" data-filter="registered">Waiting</button>
+      <button type="button" data-filter="running">Running</button>
+      <button type="button" data-filter="done">Done</button>
+    </div>
+    <details class="dk-add">
+      <summary class="button button-outline button-small">＋ Walk-in</summary>
+      <form method="post" action="{{ url_for('challenges.desk_add', challenge_id=challenge.id) }}" data-add-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input name="name" maxlength="120" placeholder="Full name" required>
+        <input name="email" type="email" maxlength="255" placeholder="Email" required>
+        <input name="college" maxlength="160" placeholder="College" required>
+        <input name="phone" maxlength="24" placeholder="Phone (optional)">
+        <button class="button button-primary button-small" type="submit">Add participant</button>
+        <p class="dk-add-msg" data-add-msg role="status"></p>
+      </form>
+    </details>
+  </div>
+
+  <p class="dk-toast" data-toast role="status" aria-live="polite" hidden></p>
+
+  <div class="dk-list" data-list>
+    {% for rank, p in rows %}
+      <article class="dk-row is-{{ p.status }}" data-id="{{ p.id }}" data-status="{{ p.status }}" data-started="{{ p.started_ms or '' }}" data-search-text="{{ (p.name ~ ' ' ~ p.college ~ ' #' ~ p.number)|lower }}">
+        <span class="dk-num">#{{ p.number }}</span>
+        <div class="dk-who"><b>{{ p.name }}</b><span>{{ p.college }}</span></div>
+        <span class="dk-chip">{{ labels[p.status] }}</span>
+        <span class="dk-time" data-time>{% if p.elapsed_ms is not none %}{{ p.elapsed_ms|race_time }}{% else %}00:00.0{% endif %}</span>
+        <div class="dk-btns">
+          {% if p.status == 'registered' %}
+            <form method="post" action="{{ url_for('challenges.desk_action', challenge_id=challenge.id, participant_id=p.id, action='start') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="dk-btn start" type="submit">Start</button></form>
+          {% elif p.status == 'running' %}
+            <form method="post" action="{{ url_for('challenges.desk_action', challenge_id=challenge.id, participant_id=p.id, action='stop') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="dk-btn stop" type="submit">Stop</button></form>
+          {% else %}
+            <form method="post" action="{{ url_for('challenges.desk_action', challenge_id=challenge.id, participant_id=p.id, action='reset') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="dk-btn reset" type="submit">Reset</button></form>
+          {% endif %}
+        </div>
+      </article>
+    {% else %}
+      <p class="dk-empty">No participants yet. Share the registration page or add a walk-in.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

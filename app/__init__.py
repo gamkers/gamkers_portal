@@ -95,6 +95,7 @@ def create_app(test_config=None):
     from app.certificates.routes import certificates
     from app.bulk_mail import bulk_mail
     from app.team_profiles.routes import team_profiles
+    from app.challenges.routes import challenges
 
     app.register_blueprint(main)
     app.register_blueprint(auth)
@@ -103,6 +104,7 @@ def create_app(test_config=None):
     app.register_blueprint(certificates)
     app.register_blueprint(bulk_mail)
     app.register_blueprint(team_profiles)
+    app.register_blueprint(challenges)
 
     @app.url_defaults
     def version_static_urls(endpoint, values):

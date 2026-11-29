@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}{{ challenge.title }} · Challenges{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/challenge-admin.css') }}">{% endblock %}
+{% block content %}
+<section class="workspace-wrap">
+  <div class="workspace-heading">
+    <div>
+      <p class="eyebrow"><a href="{{ url_for('challenges.admin_list') }}">CHALLENGES</a> <span aria-hidden="true">/</span> {{ challenge.public_id|upper }}</p>
+      <h1>{{ challenge.title }}</h1>
+      <p class="muted">Time limit {{ challenge.time_limit_seconds|limit_label }}{% if challenge.scheduled_at %} · {{ challenge.scheduled_at.strftime('%d %b %Y, %I:%M %p') }}{% endif %}{% if challenge.venue %} · {{ challenge.venue }}{% endif %}</p>
+    </div>
+    <div class="ch-head-actions">
+      {% if challenge.status in ('open', 'live') %}
+      <details class="ch-end">
+        <summary class="button ch-end-btn">End challenge</summary>
+        <div class="ch-end-panel">
+          <b>End “{{ challenge.title }}”?</b>
+          <p>Anyone still running is stopped as <b>Time up</b>, registration closes and the leaderboard shows final results. You can reopen it later if needed.</p>
+          <form method="post" action="{{ url_for('challenges.admin_status', challenge_id=challenge.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" value="finished">
+            <input type="hidden" name="next" value="{{ url_for('challenges.admin_detail', challenge_id=challenge.id) }}">
+            <button class="button ch-end-confirm" type="submit">Yes, end challenge</button>
+          </form>
+        </div>
+      </details>
+      {% endif %}
+      <a class="button button-primary" href="{{ url_for('challenges.desk', challenge_id=challenge.id) }}">Open control desk ↗</a>
+    </div>
+  </div>
+
+  {# Status stepper #}
+  <div class="panel ch-stepper">
+    {% for value, label, hint in [
+      ('draft', 'Draft', 'Hidden from students'),
+      ('open', 'Registration open', 'Students can sign up'),
+      ('live', 'Live', 'Timers can be started'),
+      ('finished', 'Finished', 'Running timers stop as Time up')
+    ] %}
+      <form method="post" action="{{ url_for('challenges.admin_status', challenge_id=challenge.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="status" value="{{ value }}">
+        <button class="ch-step{{ ' is-current' if challenge.status == value }}" type="submit" {% if challenge.status == value %}disabled{% endif %}>
+          <span class="ch-step-n">0{{ loop.index }}</span><b>{{ label }}</b><small>{{ hint }}</small>
+        </button>
+      </form>
+    {% endfor %}
+  </div>
+
+  <div class="ch-cols">
+    <div class="panel ch-share">
+      <p class="eyebrow">SHARE</p>
+      <div class="ch-link-row">
+        <div><span class="ch-label">Registration page</span><a href="{{ register_url }}" target="_blank" rel="noopener">{{ register_url }}</a></div>
+        <form method="post" action="{{ url_for('challenges.admin_toggle', challenge_id=challenge.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="field" value="registration">
+          <button class="button button-outline button-small" type="submit">{{ 'Close registration' if challenge.registration_open else 'Reopen registration' }}</button>
+        </form>
+      </div>
+      <p class="ch-note">{% if challenge.accepts_registrations %}<span class="ch-dot ok"></span> Accepting registrations{% elif challenge.status == 'draft' %}<span class="ch-dot"></span> Draft: only admins can see the page{% else %}<span class="ch-dot off"></span> Registration closed{% endif %}</p>
+      <div class="ch-link-row">
+        <div><span class="ch-label">Live leaderboard</span><a href="{{ board_url }}" target="_blank" rel="noopener">{{ board_url }}</a></div>
+        <form method="post" action="{{ url_for('challenges.admin_toggle', challenge_id=challenge.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="field" value="leaderboard">
+          <button class="button button-outline button-small" type="submit">{{ 'Hide leaderboard' if challenge.leaderboard_public else 'Show leaderboard' }}</button>
+        </form>
+      </div>
+      <p class="ch-note">{% if challenge.leaderboard_public %}<span class="ch-dot ok"></span> Public: anyone with the link sees results live{% else %}<span class="ch-dot off"></span> Hidden: visitors see "results coming soon"{% endif %}</p>
+    </div>
+
+    <div class="panel ch-stats">
+      <p class="eyebrow">AT A GLANCE</p>
+      <div class="ch-stat-grid">
+        <div><b>{{ tally.total }}</b><span>Registered</span></div>
+        <div><b>{{ tally.running }}</b><span>Running</span></div>
+        <div><b>{{ tally.finished }}</b><span>Finished</span></div>
+        <div><b>{{ tally.time_up }}</b><span>Time up</span></div>
+      </div>
+      <div class="ch-export">
+        <a class="button button-outline button-small" href="{{ url_for('challenges.admin_export', challenge_id=challenge.id, fmt='xlsx') }}">Download Excel</a>
+        <a class="button button-quiet button-small" href="{{ url_for('challenges.admin_export', challenge_id=challenge.id, fmt='csv') }}">Download CSV</a>
+      </div>
+    </div>
+  </div>
+
+  <details class="panel ch-settings">
+    <summary><span><p class="eyebrow">SETTINGS</p><b>Edit title, time limit, date and venue</b></span><span class="ch-chev" aria-hidden="true">+</span></summary>
+    <form method="post" action="{{ url_for('challenges.admin_edit', challenge_id=challenge.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="ch-grid">
+        <label class="ch-span-2"><span>Title</span><input name="title" maxlength="160" required value="{{ challenge.title }}"></label>
+        <label><span>Time limit</span>
+          <span class="ch-limit"><input name="limit_minutes" type="number" min="0" max="720" value="{{ challenge.time_limit_seconds // 60 }}" aria-label="Minutes"><em>min</em><input name="limit_seconds" type="number" min="0" max="59" value="{{ challenge.time_limit_seconds % 60 }}" aria-label="Seconds"><em>sec</em></span>
+        </label>
+        <label><span>Date &amp; time</span><input name="scheduled_at" type="datetime-local" value="{{ challenge.scheduled_at.strftime('%Y-%m-%dT%H:%M') if challenge.scheduled_at else '' }}"></label>
+        <label class="ch-span-2"><span>Venue</span><input name="venue" maxlength="255" value="{{ challenge.venue }}"></label>
+        <label class="ch-span-4"><span>Description</span><textarea name="description" rows="3" maxlength="4000">{{ challenge.description }}</textarea></label>
+      </div>
+      <p class="ch-note">Changing the time limit also applies to students who are running right now.</p>
+      <div class="ch-actions"><button class="button button-primary" type="submit">Save settings</button></div>
+    </form>
+  </details>
+
+  <div class="section-title-row">
+    <div><p class="eyebrow">RESULTS</p><h2>Participants</h2></div>
+    <span class="form-count">{{ tally.total }} registered</span>
+  </div>
+
+  <form class="panel ch-walkin" method="post" action="{{ url_for('challenges.desk_add', challenge_id=challenge.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ url_for('challenges.admin_detail', challenge_id=challenge.id) }}">
+    <span class="ch-label">Add a walk-in</span>
+    <input name="name" maxlength="120" placeholder="Full name" required>
+    <input name="email" type="email" maxlength="255" placeholder="Email" required>
+    <input name="college" maxlength="160" placeholder="College" required>
+    <input name="phone" maxlength="24" placeholder="Phone (optional)">
+    <button class="button button-outline button-small" type="submit">Add</button>
+  </form>
+
+  {% if rows %}
+    <div class="ch-table-wrap">
+      <table class="ch-table">
+        <thead><tr><th>Rank</th><th>#</th><th>Name</th><th>College</th><th>Email / phone</th><th>Status</th><th class="num">Time</th><th></th></tr></thead>
+        <tbody>
+          {% for rank, p in rows %}
+            <tr>
+              <td class="rank">{% if rank %}{{ rank }}{% else %}–{% endif %}</td>
+              <td class="mono">#{{ p.number }}</td>
+              <td><b>{{ p.name }}</b>{% if p.source == 'desk' %} <span class="ch-tag">walk-in</span>{% endif %}</td>
+              <td>{{ p.college }}</td>
+              <td class="muted-cell">{{ p.email }}{% if p.phone %}<br>{{ p.phone }}{% endif %}</td>
+              <td><span class="ch-run ch-run-{{ p.status }}">{{ labels[p.status] }}</span></td>
+              <td class="num mono">{% if p.elapsed_ms is not none %}{{ p.elapsed_ms|race_time }}{% elif p.status == 'running' %}running…{% else %}–{% endif %}</td>
+              <td class="ch-row-actions">
+                <details class="ch-menu">
+                  <summary class="button button-quiet button-small">Manage</summary>
+                  <div class="ch-menu-panel">
+                    {% for action, label in [('reset', 'Reset timer'), ('disqualify', 'Disqualify'), ('delete', 'Remove participant')] %}
+                      {% if not (action == 'reset' and p.status == 'registered') and not (action == 'disqualify' and p.status == 'disqualified') %}
+                      <form method="post" action="{{ url_for('challenges.desk_action', challenge_id=challenge.id, participant_id=p.id, action=action) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ url_for('challenges.admin_detail', challenge_id=challenge.id) }}">
+                        <button class="ch-menu-item{{ ' danger' if action != 'reset' }}" type="submit">{{ label }}</button>
+                      </form>
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                </details>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><div class="empty-mark" aria-hidden="true">＋</div><h3>No participants yet</h3><p>Open registration and share the registration page, or add walk-ins above.</p></div>
+  {% endif %}
+
+  <div class="section-title-row" id="feedback">
+    <div><p class="eyebrow">AFTER THE CHALLENGE</p><h2>Feedback</h2></div>
+    <span class="form-count">{{ fb.count }} {{ 'response' if fb.count == 1 else 'responses' }}</span>
+  </div>
+  <div class="panel ch-fb">
+    {% if challenge.status != 'finished' and not fb.count %}
+      <p class="ch-fb-empty">When you end the challenge, everyone who finished or reached Time up gets an email with a personal link to a short feedback form (star rating and comments).</p>
+    {% else %}
+      <div class="ch-fb-top">
+        <div class="ch-fb-score">
+          <b>{{ fb.average if fb.average is not none else '–' }}</b><span>/ 5 average</span>
+          <small>{{ fb.count }} of {{ fb.eligible }} participants responded</small>
+        </div>
+        <div class="ch-fb-bars">
+          {% for row in fb.distribution %}
+            <div class="ch-fb-bar"><span>{{ row.stars }}★</span><i><em class="w-{{ (row.pct // 5) * 5 }}"></em></i><b>{{ row.count }}</b></div>
+          {% endfor %}
+        </div>
+        <div class="ch-fb-mail">
+          <span class="ch-label">Feedback emails</span>
+          <p><b>{{ fb.sent }}</b> sent{% if fb.queued %} · <b>{{ fb.queued }}</b> sending{% endif %}{% if fb.failed %} · <b class="bad">{{ fb.failed }}</b> failed{% endif %}{% if fb.not_sent %} · <b>{{ fb.not_sent }}</b> not sent yet{% endif %}</p>
+          {% if challenge.status == 'finished' and (fb.failed or fb.not_sent or fb.queued) %}
+          <form method="post" action="{{ url_for('challenges.admin_send_feedback', challenge_id=challenge.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button button-outline button-small" type="submit">{{ 'Retry failed / unsent' if fb.sent else 'Send feedback emails' }}</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% if fb.responses %}
+        <div class="ch-fb-list">
+          {% for f in fb.responses %}
+            <article class="ch-fb-item">
+              <div class="ch-fb-who"><b>{{ f.participant.name }}</b><span>#{{ f.participant.number }} · {{ f.participant.college }}</span></div>
+              <span class="ch-fb-stars" aria-label="{{ f.rating }} out of 5">{% for i in range(1, 6) %}<i class="{{ 'on' if i <= f.rating }}">★</i>{% endfor %}</span>
+              <p>{{ f.comment or 'No comment.' }}</p>
+              {% if f.public_consent %}<span class="ch-tag">OK to feature</span>{% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <details class="ch-danger-zone">
+    <summary>Delete this challenge…</summary>
+    <form method="post" action="{{ url_for('challenges.admin_delete', challenge_id=challenge.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p>This permanently deletes the challenge, every registration and all times. Download the results first if you need them.</p>
+      <button class="button button-small ch-delete" type="submit">Delete challenge and results</button>
+    </form>
+  </details>
+</section>
+{% endblock %}

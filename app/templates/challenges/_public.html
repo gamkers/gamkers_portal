@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0a">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <title>{% block title %}{{ challenge.title if challenge else 'Challenge' }} · GAMKERS{% endblock %}</title>
+  {% if challenge %}<meta name="description" content="{{ challenge.title }}: a timed GAMKERS challenge.">{% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/challenge.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="cp-body">
+{% include 'community/_icons.html' %}
+<header class="x-nav">
+  <div class="x-wrap x-nav-in">
+    <a class="x-brand" href="{{ url_for('main.home') }}"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="" width="26" height="26">GAMKERS</a>
+    <span class="cp-nav-title x-mono">Challenge{% if challenge %} <span class="x-dim">/</span> {{ challenge.public_id|upper }}{% endif %}</span>
+    <div class="cp-nav-links">{% block nav %}{% endblock %}</div>
+  </div>
+</header>
+<main class="cp-main">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="cp-flash x-wrap" aria-live="polite">{% for category, message in messages %}<div class="cp-flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>
