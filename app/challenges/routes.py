@@ -491,5 +491,7 @@ def feedback(public_id, token):
         challenge_feedback.save(participant, data)
         return render_template("challenges/feedback_thanks.html", **context)
     response = make_response(render_template("challenges/feedback.html", values=values, updating=bool(existing), **context))
-    response.headers["Referrer-Policy"] = "no-referrer"  # keep the personal link out of referrers
+    # same-origin: the form's CSRF check needs a same-site Referer on HTTPS, while
+    # other sites never see the personal link. (no-referrer broke submissions.)
+    response.headers["Referrer-Policy"] = "same-origin"
     return response

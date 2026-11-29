@@ -459,7 +459,6 @@ button { font: inherit; color: inherit; }
 .x-foot-cols a .ic { width: 15px; height: 15px; }
 .x-foot-bottom { display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); color: var(--mute-2); }
 .x-foot-bottom a:hover { color: var(--paper); }
-.x-wordmark { margin: 0 0 -0.18em; color: transparent; font-size: clamp(80px, 21vw, 330px); font-weight: 700; letter-spacing: -0.05em; line-height: 0.8; text-align: center; -webkit-text-stroke: 1px var(--line-2); user-select: none; }
 
 /* ── Responsive ─────────────────────────────────────────────── */
 @media (max-width: 1100px) {
@@ -657,8 +656,6 @@ button { font: inherit; color: inherit; }
 .x-quote:hover .x-quote-av { background: var(--acc); color: var(--on-acc); }
 .x-quote-slide.is-active { animation: x-fade 0.5s ease; }
 @keyframes x-fade { from { opacity: 0; transform: translateY(8px); } }
-.x-wordmark { transition: -webkit-text-stroke-color 0.4s, color 0.6s; }
-.x-wordmark:hover { color: rgba(34, 197, 94, 0.08); -webkit-text-stroke-color: var(--acc); }
 
 /* Join block: the heading's dim line breathes */
 .x-join h2 span { animation: x-breathe 5s ease-in-out infinite; }

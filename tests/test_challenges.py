@@ -347,3 +347,42 @@ def test_control_desk_permission_runs_timers_but_cannot_manage(client, outbox, c
     db.session.expire_all()
     assert db.session.get(Challenge, live.id).status == "live"
     assert Challenge.query.filter_by(title="Sneaky").count() == 0
+
+
+def test_feedback_link_submits_over_https_with_csrf_checks(app, client, outbox, clock, monkeypatch):
+    """Regression: the page used to send no Referer, so HTTPS CSRF checks rejected
+    every submission ("The referrer header is missing") and nothing was saved."""
+    feedback_mail = []
+    monkeypatch.setattr(
+        "app.challenges.feedback.send_email",
+        lambda recipient, subject, body, organization=None, **kw: feedback_mail.append(body) or True,
+    )
+    _sign_in(client)
+    challenge = _create(client, title="HTTPS Sprint", minutes=5, status="live")
+    client.post(f"/challenges/{challenge.id}/participants", data=_student("Secure Sam", "sam@example.com"))
+    sam = ChallengeParticipant.query.one()
+    _act(client, challenge, sam, "start")
+    clock["now"] += 20_000
+    _act(client, challenge, sam, "stop")
+    client.post(f"/challenges/{challenge.id}/status", data={"status": "finished"})
+    link = re.search(r"https://forms\.example(/c/\S+/feedback/\S+)", feedback_mail[0]).group(1)
+    client.post("/logout")
+
+    app.config["WTF_CSRF_ENABLED"] = True
+    browser = app.test_client()
+    page = browser.get(link, base_url="https://forms.example")
+    assert page.status_code == 200
+    # Same-site requests carry the Referer the CSRF check needs; other sites get nothing.
+    assert page.headers["Referrer-Policy"] == "same-origin"
+    csrf = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True)).group(1)
+    sent = browser.post(link, base_url="https://forms.example",
+                        data={"csrf_token": csrf, "rating": "5", "comment": "Smooth over HTTPS."},
+                        headers={"Referer": f"https://forms.example{link}"})
+    assert sent.status_code == 200 and b"Thank you" in sent.data
+    assert ChallengeFeedback.query.one().comment == "Smooth over HTTPS."
+
+
+def test_footer_portal_link_is_not_covered_by_a_wordmark(client):
+    page = client.get("/").get_data(as_text=True)
+    assert "x-wordmark" not in page
+    assert 'href="/login">Portal login' in page
