@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from flask import Blueprint, redirect, render_template, request, url_for
+from flask import Blueprint, make_response, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import func
 
@@ -10,6 +10,8 @@ from app.challenges import services as challenge_services
 from app.challenges.models import Challenge
 from app.extensions import db
 from app.main.analytics import build_analytics, parse_range
+from app.main.community import ARENA_DISCORD_URL, COLLEGE_INVITE_URL, DISCORD_URL, SOCIALS
+from app.main.recon import FLAG_HEADER
 from app.permissions import requires_permission
 from app.resilience import DATABASE_ERRORS, database_down, mark_database_down
 from app.team_profiles.landing import landing_team
@@ -86,6 +88,41 @@ def _load_challenges():
     return active_challenges, finished_challenges
 
 
+def _arena_data(upcoming_events, active_challenges, team):
+    """What the Arena terminal shows about the site: plain JSON, no secrets."""
+    def when(moment):
+        return f"{moment.strftime('%d %b %Y')} · {moment.strftime('%I:%M %p')}" if moment else ""
+
+    return {
+        "events": [
+            {
+                "title": event.title,
+                "when": when(event.event_start_at),
+                "venue": event.event_location or "",
+                "url": url_for("forms.public_form", public_id=event.public_id),
+            }
+            for event in upcoming_events
+        ],
+        "challenges": [
+            {
+                "title": challenge.title,
+                "status": challenge.status,
+                "url": url_for("challenges.register", public_id=challenge.public_id),
+            }
+            for challenge in active_challenges
+        ],
+        "products": [
+            {"slug": "ghostchip", "name": "GhostChip", "url": url_for("main.product_ghostchip")},
+            {"slug": "phantom32", "name": "Phantom32", "url": url_for("main.product_phantom32")},
+        ],
+        "leaders": [{"name": leader["name"], "role": leader["role"]} for leader in team["leaders"]],
+        "socials": [{"name": s["name"], "handle": s["handle"], "url": s["url"]} for s in SOCIALS],
+        "course": "https://course.gamkers.in/",
+        "college": COLLEGE_INVITE_URL,
+        "reward": ARENA_DISCORD_URL,
+    }
+
+
 @main.get("/")
 def home():
     # The public site is shown to everyone; it must stay up when the database is
@@ -118,7 +155,8 @@ def home():
         if starts > now_utc:
             next_event, next_event_iso = event, starts.isoformat()
             break
-    return render_template(
+    team = landing_team()
+    response = make_response(render_template(
         "landing.html",
         active_challenges=active_challenges,
         finished_challenges=finished_challenges,
@@ -128,8 +166,15 @@ def home():
         testimonials=testimonials[:6],
         next_event=next_event,
         next_event_iso=next_event_iso,
-        team=landing_team(),
-    )
+        team=team,
+        arena=_arena_data(upcoming_events, active_challenges, team),
+        socials=SOCIALS,
+        discord_url=DISCORD_URL,
+        college_invite_url=COLLEGE_INVITE_URL,
+    ))
+    # Recon hunt: a flag in the response headers (curl -I, or the browser's Network tab).
+    response.headers["X-Gamkers-Recon"] = FLAG_HEADER
+    return response
 
 
 @main.get("/products/ghostchip")

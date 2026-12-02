@@ -1,0 +1,28 @@
+/* The funny 404 page (recon hunt). */
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 30%, rgba(34, 197, 94, 0.1), transparent 60%), #0a0b0a; color: #e7ece6; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+.nf { display: flex; flex-direction: column; align-items: center; gap: 22px; max-width: 860px; margin: 0 auto; padding: 32px 16px 48px; }
+.nf-brand { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; color: #f2f3ef; font-weight: 700; letter-spacing: 0.08em; text-decoration: none; }
+.nf-term { width: 100%; overflow: hidden; border: 2px solid #323832; border-radius: 10px; background: #050806; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(34, 197, 94, 0.08); }
+.nf-bar { display: flex; align-items: center; gap: 7px; padding: 10px 14px; background: linear-gradient(180deg, #2b2e2b, #1d1f1d); color: #8d938c; font-size: 12px; }
+.nf-bar i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; }
+.nf-bar i:nth-child(2) { background: #febc2e; }
+.nf-bar i:nth-child(3) { background: #28c840; }
+.nf-bar span { margin-left: 8px; }
+.nf-screen { margin: 0; padding: 20px 22px; overflow-x: auto; color: #7dffa6; font: inherit; font-size: clamp(12px, 1.6vw, 14.5px); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; text-shadow: 0 0 6px rgba(74, 222, 128, 0.45); }
+.nf-screen b { color: #d8ffe4; }
+.nf-big { display: block; color: #22c55e; font-weight: 700; white-space: pre; text-shadow: 0 0 12px rgba(34, 197, 94, 0.7); }
+.nf-err { color: #ff7a7a; text-shadow: 0 0 6px rgba(255, 90, 90, 0.5); }
+.nf-hi { color: #8fd3ff; }
+.nf-flag { color: #ffd166; text-shadow: 0 0 8px rgba(255, 209, 102, 0.6); }
+.nf-caret { display: inline-block; width: 0.6em; height: 1.1em; vertical-align: text-bottom; background: #7dffa6; animation: nf-blink 1s steps(2) infinite; }
+@keyframes nf-blink { 50% { opacity: 0; } }
+.nf-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.nf-btn { padding: 11px 18px; border: 1px solid #3a413a; border-radius: 2px; color: #e7ece6; font-size: 13px; text-decoration: none; }
+.nf-btn:hover { border-color: #22c55e; color: #22c55e; }
+.nf-btn.acc { border-color: #22c55e; background: #22c55e; color: #03140a; font-weight: 700; }
+.nf-btn.acc:hover { background: #4ade80; color: #03140a; }
+.nf-note { color: #8d938c; font-size: 13px; text-align: center; }
+.nf-note code { color: #7dffa6; }
+@media (prefers-reduced-motion: reduce) { .nf-caret { animation: none; } }

@@ -126,3 +126,25 @@ line.an-axis { stroke: var(--an-axis); stroke-width: 1; shape-rendering: crispEd
   .an-kpi-value { font-size: 26px; }
   .an-kpi-hero .an-kpi-value { font-size: 44px; }
 }
+
+/* ── CTF & games (live) ─────────────────────────────────────── */
+.an-ctf { margin-bottom: 28px; padding-bottom: 8px; border-bottom: 1px solid var(--an-line); }
+.an-ctf-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+.an-ctf-head h2 { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--an-ink); font-size: 20px; font-weight: 650; }
+.an-ctf-head p { margin: 4px 0 0; max-width: 720px; color: var(--an-muted); font-size: 13px; }
+.an-live { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid rgba(34, 197, 94, 0.5); border-radius: 999px; color: var(--an-series); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.an-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--an-series); box-shadow: 0 0 8px var(--an-series); animation: an-live 1.6s ease-in-out infinite; }
+@keyframes an-live { 50% { opacity: 0.3; } }
+.an-ctf-updated { color: var(--an-muted); font-size: 12px; }
+.an-ctf.is-stale .an-live { border-color: var(--an-warning); color: var(--an-warning); }
+.an-ctf.is-stale .an-live i { background: var(--an-warning); box-shadow: none; animation: none; }
+.an-kpi-live .an-kpi-value { color: var(--an-series); }
+.an-ctf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.an-ctf-hours { display: block; width: 100%; height: 140px; }
+.an-ctf-hour { fill: var(--an-series); opacity: 0.75; }
+.an-ctf-hour.now { opacity: 1; }
+.an-feed { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.an-feed li { padding: 8px 10px; border: 1px solid var(--an-grid); border-radius: 8px; color: var(--an-ink-2); font-size: 13px; }
+.an-feed b { color: var(--an-ink); font-weight: 600; }
+@media (max-width: 1100px) { .an-ctf-grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .an-live i { animation: none; } }

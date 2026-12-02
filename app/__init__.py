@@ -133,6 +133,15 @@ def create_app(test_config=None):
     app.register_blueprint(team_profiles)
     app.register_blueprint(challenges)
 
+    # Site-wide recon hunt: robots.txt, security.txt and the funny 404.
+    from app.main.recon import not_found_page, recon
+
+    app.register_blueprint(recon)
+    from app.ctf.routes import ctf
+
+    app.register_blueprint(ctf)
+    app.register_error_handler(404, not_found_page)
+
     @app.url_defaults
     def version_static_urls(endpoint, values):
         # Cache-bust static files: url_for('static', ...) gains ?v=<mtime>, so

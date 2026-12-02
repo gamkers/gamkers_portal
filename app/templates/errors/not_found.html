@@ -1,0 +1,47 @@
+<!doctype html>
+{# The funny 404 for unknown URLs. Plain page: no database access, so it renders even when the database is down. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0a">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <title>404 · You hacked too far · GAMKERS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/not-found.css') }}">
+</head>
+<body>
+  <main class="nf">
+    <a class="nf-brand" href="{{ url_for('main.home') }}"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="" width="26" height="26">GAMKERS</a>
+    <div class="nf-term" role="region" aria-label="404 terminal">
+      <div class="nf-bar"><i></i><i></i><i></i><span>guest@gamkers: ~</span></div>
+      <pre class="nf-screen">
+<span class="nf-big"> _  _    ___   _  _
+| || |  / _ \ | || |
+| || |_| | | || || |_
+|__   _| |_| ||__   _|
+   |_|  \___/    |_|</span>
+
+<b>$</b> cd {{ request.path }}
+<span class="nf-err">bash: cd: {{ request.path }}: No such file or directory</span>
+
+<b>$</b> sudo find / -name "{{ request.path.rsplit('/', 1)[-1] or 'page' }}"
+<span class="nf-err">guest is not in the sudoers file. This incident will be reported.</span>
+
+<b>$</b> ls -a
+.  ..  <span class="nf-hi">.consolation_prize</span>
+
+<b>$</b> cat .consolation_prize
+Getting lost is the first step of recon. Here's a flag for your trouble:
+<span class="nf-flag">{{ flag }}</span>
+
+<b>$</b> <i class="nf-caret"></i></pre>
+    </div>
+    <div class="nf-actions">
+      <a class="nf-btn acc" href="{{ url_for('main.home') }}#arena">Found a flag? Submit it in the terminal →</a>
+      <a class="nf-btn" href="{{ url_for('main.home') }}">Back to safety</a>
+    </div>
+    <p class="nf-note">6 more recon flags are hiding on this site. Type <code>recon</code> in the terminal for clues.</p>
+  </main>
+</body>
+</html>

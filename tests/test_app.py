@@ -471,3 +471,69 @@ def test_short_secret_key_logs_a_production_warning(app, caplog):
     with caplog.at_level("WARNING"):
         _warn_about_weak_production_settings(app)
     assert "SECRET_KEY" not in caplog.text
+
+
+def test_landing_tells_the_story_and_lists_every_community_platform(client):
+    from app.main.community import SOCIALS
+
+    page = client.get("/").get_data(as_text=True)
+    assert "India's fastest growing" in page and "Our story" in page
+    for social in SOCIALS:
+        assert social["url"] in page
+    assert "linkedin.com/company/gamkers" in page and "chat.whatsapp.com/" in page
+    assert 'data-count="200"' in page  # Instagram count shown in the About cards
+    from app.main.community import COLLEGE_INVITE_URL
+
+    assert 'id="invite"' in page and COLLEGE_INVITE_URL.replace("&", "&amp;") in page
+
+
+def test_ctf_hexagon_opens_the_arena_with_live_site_data(client):
+    import json
+    import re
+
+    from app.main.community import ARENA_DISCORD_URL
+
+    page = client.get("/").get_data(as_text=True)
+    assert 'class="x-arena-open"' in page and "data-arena-open" in page
+    raw = re.search(r'<script type="application/json" id="arena-data"[^>]*>(.*?)</script>', page, re.S).group(1)
+    data = json.loads(raw)
+    assert data["reward"] == ARENA_DISCORD_URL == "https://discord.gg/vNhKcs7AUV"
+    assert {p["slug"] for p in data["products"]} == {"ghostchip", "phantom32"}
+    assert any(s["name"] == "WhatsApp" for s in data["socials"])
+    assert "js/arena.js" in page and "css/arena.css" in page
+    # The terminal itself is not loaded until someone opens it
+    assert '<script src="/static/js/arena.js' not in page
+    assert client.get("/static/js/arena.js").status_code == 200
+
+
+def test_lab_hexagon_opens_the_hardware_lab(client):
+    page = client.get("/").get_data(as_text=True)
+    assert "data-lab-open" in page and "Click to enter the lab" in page
+    assert "js/lab.js" in page and "css/lab.css" in page
+    assert '<script src="/static/js/lab.js' not in page  # loaded only when opened
+    assert client.get("/static/js/lab.js").status_code == 200
+    assert client.get("/static/css/lab.css").status_code == 200
+
+
+def test_recon_flags_are_hidden_in_public_read_only_places(client):
+    from app.main.recon import FLAG_404, FLAG_HEADER, FLAG_ROBOTS, FLAG_SECURITY
+
+    home = client.get("/")
+    assert home.headers["X-Gamkers-Recon"] == FLAG_HEADER
+    assert "<!--" in home.get_data(as_text=True) and "GMK{v13w_s0urc3_4lw4ys}" in home.get_data(as_text=True)
+
+    robots = client.get("/robots.txt")
+    assert robots.status_code == 200 and robots.mimetype == "text/plain"
+    assert FLAG_ROBOTS in robots.get_data(as_text=True) and "Disallow: /settings/" in robots.get_data(as_text=True)
+
+    security = client.get("/.well-known/security.txt")
+    assert security.status_code == 200 and "Contact: mailto:" in security.get_data(as_text=True)
+    assert FLAG_SECURITY in security.get_data(as_text=True) and "Out of scope" in security.get_data(as_text=True)
+
+    lost = client.get("/admin-secret")
+    assert lost.status_code == 404 and FLAG_404 in lost.get_data(as_text=True)
+    # Whatever is typed in the URL is escaped on the 404 page
+    evil = client.get("/<script>alert(1)</script>").get_data(as_text=True)
+    assert "<script>alert(1)</script>" not in evil
+
+    assert "GMK{c0ns0l3_wh1sp3rs}" in client.get("/static/js/landing.js").get_data(as_text=True)

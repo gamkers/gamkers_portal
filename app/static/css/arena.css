@@ -1,0 +1,105 @@
+/* GAMKERS Arena: a CTF terminal inside a retro computer (monitor and system
+   unit). Loaded only when a visitor opens it (see landing.js).
+   The computer is drawn at a fixed design size and arena.js scales it to fit
+   the screen, so the whole machine is always visible. */
+.arena {
+  --case: #dcddd9; --case-2: #c9cbc6; --case-3: #a9aca6; --outline: #6f726d; --case-ink: #565953;
+  --crt: #7dffa6; --crt-dim: #3fae6a; --crt-bright: #d8ffe4; --crt-red: #ff7a7a; --crt-amber: #ffd166;
+  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: stretch; justify-content: stretch; overflow: hidden;
+  padding: 46px clamp(6px, 1.2vw, 18px) clamp(6px, 1.2vw, 18px);
+  background: radial-gradient(ellipse at 50% 40%, rgba(34, 197, 94, 0.08), transparent 60%), rgba(4, 5, 4, 0.95);
+  font-family: var(--mono, ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace);
+  animation: arena-fade 0.25s ease;
+}
+.arena[hidden] { display: none; }
+@keyframes arena-fade { from { opacity: 0; } }
+html.arena-lock, html.arena-lock body { overflow: hidden; }
+
+.arena-close { position: fixed; top: 12px; right: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #323832; border-radius: 2px; background: #0a0b0a; color: #c7cdc6; font: inherit; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+.arena-close:hover { border-color: #22c55e; color: #22c55e; }
+.arena-close kbd { padding: 1px 5px; border: 1px solid currentColor; border-radius: 2px; font: inherit; font-size: 10px; }
+
+/* Fit box: arena.js sets its size to the scaled computer, so layout stays right. */
+.arena-fit { position: relative; flex: 1; display: flex; min-height: 0; width: 100%; }
+.arena-pc { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+/* ── Monitor ─────────────────────────────────────────────────── */
+.arena-monitor { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; min-height: 0; padding: clamp(8px, 1.6vw, 20px) clamp(8px, 1.6vw, 20px) 0; border: 2px solid var(--outline); border-radius: 26px 26px 18px 18px; background: linear-gradient(180deg, #eeefec 0%, var(--case) 45%, var(--case-2) 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.85), inset 0 -7px 0 var(--case-3), 0 0 0 4px rgba(0, 0, 0, 0.35); }
+.arena-bezel { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: clamp(6px, 1vw, 12px); border: 2px solid var(--outline); border-radius: 20px; background: linear-gradient(180deg, #6a6d69, #4a4c49 60%, #3a3c39); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.7); }
+
+/* CRT glass */
+.arena-screen { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 26px / 22px; background: radial-gradient(ellipse at 50% 45%, #0f2215 0%, #071109 55%, #020503 100%); box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.95), inset 0 0 18px rgba(34, 197, 94, 0.18); cursor: text; }
+.arena-screen::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.32) 0 1px, transparent 1px 3px); animation: arena-flicker 6s infinite steps(1); }
+.arena-screen::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit;
+  background:
+    radial-gradient(ellipse 60% 45% at 30% 18%, rgba(255, 255, 255, 0.11), transparent 70%),
+    linear-gradient(118deg, transparent 52%, rgba(255, 255, 255, 0.05) 53%, rgba(255, 255, 255, 0.02) 68%, transparent 69%),
+    radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.55) 100%); }
+.arena-roll { position: absolute; left: 0; right: 0; top: -30%; z-index: 3; height: 30%; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(125, 255, 166, 0.05), transparent); animation: arena-roll 7s linear infinite; }
+@keyframes arena-flicker { 0%, 100% { opacity: 1; } 47% { opacity: 0.86; } 48% { opacity: 1; } 83% { opacity: 0.92; } 84% { opacity: 1; } }
+@keyframes arena-roll { to { transform: translateY(440%); } }
+
+.arena-term { position: absolute; inset: 0; z-index: 2; overflow-y: auto; padding: clamp(12px, 2vw, 30px) clamp(14px, 2.4vw, 36px); color: var(--crt); font-size: clamp(13px, calc(0.55vw + 0.6vh + 5px), 20px); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+  text-shadow: 0 0 4px rgba(74, 222, 128, 0.75), 0 0 14px rgba(34, 197, 94, 0.35), -0.6px 0 rgba(255, 40, 100, 0.22), 0.6px 0 rgba(40, 160, 255, 0.22);
+  scrollbar-width: thin; scrollbar-color: rgba(125, 255, 166, 0.35) transparent; animation: arena-on 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes arena-on { 0% { transform: scale(1, 0.004); filter: brightness(4); } 45% { transform: scale(1, 0.004); filter: brightness(4); } 70% { transform: scale(1, 1.02); filter: brightness(1.6); } 100% { transform: none; filter: none; } }
+.arena-line { min-height: 1.5em; }
+.arena-line.dim { color: var(--crt-dim); }
+.arena-line.hi, .arena-term .hi { color: var(--crt-bright); }
+.arena-line.err { color: var(--crt-red); text-shadow: 0 0 6px rgba(255, 90, 90, 0.6); }
+.arena-line.warn { color: var(--crt-amber); text-shadow: 0 0 6px rgba(255, 200, 90, 0.5); }
+.arena-term a { color: var(--crt-bright); text-decoration: underline; text-underline-offset: 3px; }
+.arena-term a:hover { background: var(--crt); color: #031007; text-shadow: none; }
+.arena-term .cmd { color: var(--crt-bright); }
+.arena-dirname { color: #8fd3ff; text-shadow: 0 0 5px rgba(120, 200, 255, 0.6); }
+.arena-prompt { display: flex; align-items: baseline; gap: 0.6ch; }
+.arena-ps1 { flex: none; color: var(--crt-bright); }
+.arena-ps1 .root { color: var(--crt-red); }
+.arena-input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: transparent; color: inherit; font: inherit; line-height: inherit; text-shadow: inherit; caret-color: var(--crt-bright); }
+.arena-input.is-secret { color: transparent; text-shadow: none; }
+.arena-input:disabled { opacity: 0; }
+.arena-game { margin: 4px 0; line-height: 1.12; letter-spacing: 0.08em; }
+.arena-game .food { color: var(--crt-amber); text-shadow: 0 0 6px rgba(255, 200, 90, 0.7); }
+.arena-game .head { color: var(--crt-bright); }
+
+/* Monitor chin */
+.arena-chin { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 6px 11px; color: var(--case-ink); }
+.arena-badge { font-size: 11px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
+.arena-badge b { color: #1f7a44; }
+.arena-vents { flex: 1; max-width: 220px; height: 10px; border-radius: 2px; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 7px); }
+.arena-knobs { display: flex; gap: 8px; }
+.arena-knobs i { width: 14px; height: 14px; border: 1px solid var(--outline); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f4f4f2, #b9bbb6); }
+
+/* ── System unit (the monitor sits on it) ───────────────────── */
+.arena-cpu { position: relative; z-index: 1; display: flex; align-items: center; gap: 18px; flex: none; width: 100%; min-height: clamp(52px, 7vh, 68px); margin-top: -2px; padding: 8px clamp(10px, 2vw, 28px); border: 2px solid var(--outline); border-radius: 8px 8px 10px 10px; background: linear-gradient(180deg, #e6e7e3, var(--case-2)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.8), inset 0 -6px 0 var(--case-3), 0 18px 34px rgba(0, 0, 0, 0.55); color: var(--case-ink); }
+.arena-cpu-brand { font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
+.arena-cpu-brand small { display: block; margin-top: 3px; font-size: 9px; font-weight: 500; letter-spacing: 0.12em; opacity: 0.8; }
+.arena-floppy { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 6px; width: 150px; height: 40px; padding: 0 12px; border: 1px solid var(--case-3); border-radius: 3px; background: linear-gradient(180deg, #d2d4cf, #c4c6c1); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2); }
+.arena-floppy i { display: block; height: 5px; border-radius: 2px; background: #2b2d2a; box-shadow: inset 0 1px 2px #000; }
+.arena-floppy span { align-self: flex-end; width: 18px; height: 7px; border-radius: 1px; background: #b2b4af; border: 1px solid var(--case-3); }
+/* Command buttons on the front of the system unit */
+.arena-cpu-keys { flex: 1; display: flex; gap: 6px; min-width: 0; }
+.arena-cpu-keys button { flex: 1 1 0; min-width: 0; height: clamp(30px, 4.6vh, 40px); padding: 0 4px; border: 1px solid #8f928c; border-radius: 4px; background: linear-gradient(180deg, #f6f6f4, #d6d8d3); box-shadow: 0 3px 0 #8f928c, 0 4px 4px rgba(0, 0, 0, 0.2); color: #3f423d; font: inherit; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: lowercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: transform 0.05s, box-shadow 0.05s, background 0.15s, color 0.15s; }
+.arena-cpu-keys button:hover { background: linear-gradient(180deg, #e3f7e8, #c3e9cf); color: #136b38; }
+.arena-cpu-keys button:active, .arena-cpu-keys button.is-down { transform: translateY(3px); box-shadow: 0 0 0 #8f928c, 0 1px 2px rgba(0, 0, 0, 0.2); }
+.arena-cpu-keys button:focus-visible { outline: 2px solid #22c55e; outline-offset: 2px; }
+.arena-lights { display: grid; gap: 6px; font-size: 8px; letter-spacing: 0.14em; text-transform: uppercase; }
+.arena-lights span { display: flex; align-items: center; gap: 7px; }
+.arena-led { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e, 0 0 2px #fff inset; }
+.arena-led.hdd { background: #4a3a20; box-shadow: none; }
+.arena-led.hdd.on { background: #ffb020; box-shadow: 0 0 8px #ffb020, 0 0 2px #fff inset; }
+.arena-switch { width: 30px; height: 30px; border: 2px solid var(--outline); border-radius: 5px; background: linear-gradient(180deg, #f0f0ee, #c3c5c0); box-shadow: 0 2px 0 var(--case-3); }
+
+
+
+/* Phones: same fluid machine, with the bottom bar trimmed to lights and buttons. */
+.arena.is-narrow .arena-vents, .arena.is-narrow .arena-knobs, .arena.is-narrow .arena-cpu-brand, .arena.is-narrow .arena-floppy, .arena.is-narrow .arena-switch { display: none; }
+.arena.is-narrow .arena-cpu { gap: 10px; }
+.arena.is-narrow .arena-cpu-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.arena.is-narrow .arena-cpu-keys button { height: 34px; }
+.arena.is-narrow .arena-screen { border-radius: 18px / 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .arena, .arena-term, .arena-screen::before, .arena-roll { animation: none !important; }
+  .arena-roll { display: none; }
+}

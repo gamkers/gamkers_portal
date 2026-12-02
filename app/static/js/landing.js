@@ -1,3 +1,26 @@
+// Recon hunt: a message for people who open the developer console.
+console.log(
+  "%c GAMKERS %c Developer console? You think like a hacker.\n\nRecon flag: GMK{c0ns0l3_wh1sp3rs}\nSubmit it in the terminal (the CTF hexagon), then type `recon` for more clues.",
+  "background:#22c55e;color:#03140a;font-weight:700;padding:4px 8px;border-radius:2px",
+  "color:#7dffa6;font-family:monospace;font-size:12px",
+);
+
+// Anonymous play analytics for the games: a random per-browser player ID and
+// the event, nothing else. Admins see the live numbers on the Analytics page.
+window.gmkTrack = (kind, game = "", item = "") => {
+  try {
+    let v = localStorage.getItem("gmk-vid");
+    if (!v) {
+      v = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 16);
+      localStorage.setItem("gmk-vid", v);
+    }
+    const body = JSON.stringify({ v, k: kind, g: game, i: item === "" ? "" : String(item) });
+    if (navigator.sendBeacon) navigator.sendBeacon("/ctf/event", new Blob([body], { type: "text/plain" }));
+    else fetch("/ctf/event", { method: "POST", body, keepalive: true, credentials: "omit" }).catch(() => {});
+  } catch (e) { /* analytics must never break the page */ }
+};
+const gmkTrack = (...args) => window.gmkTrack(...args);
+
 // GAMKERS landing: menu, active nav link, countdown, learning steps, quotes,
 // scroll reveals, parallax, cursor spotlight and count-up numbers.
 document.addEventListener("DOMContentLoaded", () => {
@@ -207,3 +230,143 @@ document.addEventListener("DOMContentLoaded", () => {
     }, { passive: true });
   }
 });
+
+// GAMKERS games: the Arena terminal (CTF hexagon) and the Hardware Lab (LAB
+// hexagon). Their scripts and styles load only when someone opens them, so the
+// landing page stays light.
+(() => {
+  const data = document.getElementById("arena-data");
+  if (!data) return;
+  const games = {
+    arena: { js: data.dataset.js, css: data.dataset.css, api: "GamkersArena", hash: "#arena", attr: "data-arena-open" },
+    lab: { js: data.dataset.labJs, css: data.dataset.labCss, api: "GamkersLab", hash: "#lab", attr: "data-lab-open" },
+  };
+  const loading = {};
+  const load = (name) => {
+    const game = games[name];
+    if (window[game.api]) return Promise.resolve();
+    if (loading[name]) return loading[name];
+    loading[name] = new Promise((resolve, reject) => {
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = game.css;
+      document.head.appendChild(css);
+      const js = document.createElement("script");
+      js.src = game.js;
+      js.onload = () => resolve();
+      js.onerror = () => { loading[name] = null; reject(new Error(`${name} failed to load`)); };
+      document.body.appendChild(js);
+    });
+    return loading[name];
+  };
+  // First unlock: a one-time message on top of the game.
+  const discord = (document.querySelector("[data-join-gate]") || {}).href;
+  const unlockToast = () => {
+    const t = document.createElement("div");
+    t.className = "x-unlock";
+    t.setAttribute("role", "status");
+    const line = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; n.textContent = text; return n; };
+    const body = document.createElement("div");
+    body.append(
+      line("span", "x-unlock-tag", "[+] FLAG 01 · COMMUNITY UNLOCKED"),
+      line("b", "", "You found the way in. You can join the GAMKERS community now."),
+      line("p", "", "Complete all the challenges to earn a special role on Discord."),
+    );
+    const actions = document.createElement("div");
+    actions.className = "x-unlock-actions";
+    if (discord) {
+      const go = line("a", "x-unlock-go", "Join the community →");
+      go.href = discord; go.target = "_blank"; go.rel = "noopener noreferrer";
+      go.addEventListener("click", () => { gmkTrack("gate", "", "join"); try { localStorage.setItem("gmk-gate-welcomed", "1"); } catch (e) { /* ignore */ } });
+      actions.append(go);
+    }
+    const later = line("button", "x-unlock-close", "Keep hacking");
+    later.type = "button";
+    later.addEventListener("click", () => t.remove());
+    actions.append(later);
+    body.append(actions);
+    t.append(body);
+    document.body.append(t);
+    setTimeout(() => t.classList.add("is-in"), 30);
+    setTimeout(() => t.remove(), 14000);
+  };
+  // Opening either game counts as the first flag for the hero's Join gate.
+  const open = (name) => {
+    let first = false;
+    try { first = localStorage.getItem("gmk-gate") !== "1"; localStorage.setItem("gmk-gate", "1"); } catch (e) { /* storage blocked */ }
+    gmkTrack("open", name);
+    if (first) gmkTrack("gate", "", "unlocked");
+    return load(name).then(() => { window[games[name].api].open(); if (first) unlockToast(); }).catch(() => {});
+  };
+  document.addEventListener("click", (event) => {
+    for (const [name, game] of Object.entries(games)) {
+      if (event.target.closest(`[${game.attr}]`)) { event.preventDefault(); open(name); return; }
+    }
+  });
+  const fromHash = () => {
+    for (const [name, game] of Object.entries(games)) if (window.location.hash === game.hash) open(name);
+  };
+  fromHash();
+  window.addEventListener("hashchange", fromHash);
+})();
+
+// Hero "Join the community" is for hackers: capture at least one flag first.
+// Opening a hexagon game counts, as does any flag from the Arena, Lab or recon.
+// If the browser blocks storage the link simply works, so nobody is locked out.
+(() => {
+  const join = document.querySelector("[data-join-gate]");
+  if (!join) return;
+  const read = (key) => { try { return localStorage.getItem(key); } catch (e) { return "blocked"; } };
+  const count = (key, field) => { try { return (JSON.parse(localStorage.getItem(key) || "{}")[field] || []).length; } catch (e) { return 0; } };
+  const unlocked = () => {
+    const gate = read("gmk-gate");
+    if (gate === "blocked" || gate === "1") return true;
+    return count("gmk-arena-v1", "solved") + count("gmk-arena-v1", "recon") + count("gmk-lab-v1", "solved") > 0;
+  };
+  let box = null;
+  const close = () => { if (box) { box.remove(); box = null; join.focus(); } };
+  const show = (granted) => {
+    close();
+    box = document.createElement("div");
+    box.className = `x-gate${granted ? " is-granted" : ""}`;
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-labelledby", "x-gate-title");
+    const panel = document.createElement("div");
+    panel.className = "x-gate-panel";
+    const line = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; n.textContent = text; return n; };
+    panel.append(line("span", "x-gate-tag", granted ? "> access_granted" : "> access_denied"));
+    const title = line("h2", "", granted ? "Welcome, hacker." : "Hackers only.");
+    title.id = "x-gate-title";
+    panel.append(title);
+    if (granted) {
+      panel.append(line("p", "", "You captured your first flag. The community is waiting for you on Discord."));
+      const go = line("a", "x-btn x-btn-acc", "Join the Discord →");
+      go.href = join.href; go.target = "_blank"; go.rel = "noopener noreferrer";
+      go.addEventListener("click", () => { gmkTrack("gate", "", "join"); try { localStorage.setItem("gmk-gate-welcomed", "1"); } catch (e) { /* ignore */ } close(); });
+      panel.append(go);
+    } else {
+      panel.append(line("p", "", "Capture at least one flag to get your invite. No flag, no entry."));
+      panel.append(line("p", "x-gate-hint", "Hint: the hexagons are a way in. ⬡"));
+      const ok = line("button", "x-btn", "Let me hunt");
+      ok.type = "button";
+      ok.addEventListener("click", () => {
+        close();
+        document.querySelectorAll(".x-hexw-1, .x-hexw-3").forEach((h) => { h.classList.remove("x-hunt"); void h.offsetWidth; h.classList.add("x-hunt"); });
+        const hexes = document.querySelector(".x-hexes");
+        if (hexes) hexes.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      panel.append(ok);
+    }
+    box.append(panel);
+    box.addEventListener("click", (e) => { if (e.target === box) close(); });
+    box.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    document.body.append(box);
+    (panel.querySelector("a, button") || panel).focus();
+  };
+  join.addEventListener("click", (event) => {
+    if (!unlocked()) { event.preventDefault(); gmkTrack("gate", "", "denied"); show(false); return; }
+    if (read("gmk-gate-welcomed") !== "1") { event.preventDefault(); gmkTrack("gate", "", "granted"); show(true); return; }
+    gmkTrack("gate", "", "join");
+  });
+})();

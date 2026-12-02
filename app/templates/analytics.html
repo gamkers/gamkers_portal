@@ -3,6 +3,7 @@
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/analytics.css') }}">
 <script src="{{ url_for('static', filename='js/analytics.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/ctf-live.js') }}" defer></script>
 {% endblock %}
 
 {% macro delta(value, period) -%}
@@ -60,6 +61,24 @@
       </a>
     {% endfor %}
   </nav>
+
+  {# Live CTF & games numbers: filled in and refreshed every 10 s by ctf-live.js #}
+  <section class="an-ctf" data-ctf-url="{{ url_for('ctf.live_stats') }}" aria-labelledby="ctf-live-title">
+    <header class="an-ctf-head">
+      <div>
+        <h2 id="ctf-live-title">CTF &amp; games <span class="an-live"><i aria-hidden="true"></i>Live</span></h2>
+        <p>Arena terminal, Hardware Lab, recon hunt and the hero Join gate. Anonymous: one random ID per browser, no names or IPs. All time, refreshed every 10 seconds.</p>
+      </div>
+      <span class="an-ctf-updated" data-ctf-updated aria-live="polite">Loading…</span>
+    </header>
+    <div class="an-kpis" data-ctf-kpis></div>
+    <div class="an-ctf-grid" data-ctf-tracks></div>
+    <div class="an-grid">
+      <article class="an-card"><header class="an-card-head"><h2>Join gate funnel</h2><p>Hero "Join the community": players, each counted once</p></header><ul class="an-bars" data-ctf-gate></ul></article>
+      <article class="an-card"><header class="an-card-head"><h2>Activity · last 24 hours</h2><p>Game events per hour, oldest on the left</p></header><div data-ctf-hourly></div></article>
+    </div>
+    <article class="an-card an-card-wide"><header class="an-card-head"><h2>Recent activity</h2><p>The latest 15 events</p></header><ol class="an-feed" data-ctf-feed></ol></article>
+  </section>
 
   <div class="an-kpis">
     <div class="an-kpi an-kpi-hero">

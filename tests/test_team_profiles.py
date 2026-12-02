@@ -353,3 +353,28 @@ def test_admin_marks_a_member_as_a_landing_page_leader(client, outbox):
                 data={"name": "Dev Kumar", "role_title": "VAPT Lead"})
     db.session.refresh(profile)
     assert profile.is_leader is False
+
+
+def test_pinned_team_ids_lead_and_everyone_else_scrolls_in_the_member_strip(client, outbox):
+    from app.team_profiles.landing import landing_team
+
+    client.application.config["LANDING_LEADER_TEAM_IDS"] = ("GMK-0001", "GMK-0002", "GMK-0034")
+    _sign_in_admin(client)
+    org_id = User.query.one().organization_id
+    for team_id, name, role, leader in [
+        ("GMK-0034", "Balaji R", "VAPT Lead", False),
+        ("GMK-0002", "Vigneshwaran P", "Senior Developer", False),
+        ("GMK-0001", "Akash M", "Founder", False),
+        ("GMK-0010", "Ticked Lead", "Hardware Lead", True),
+        ("GMK-0011", "Riya S", "Content", False),
+    ]:
+        db.session.add(TeamProfile(organization_id=org_id, team_id=team_id, email=f"{team_id}@example.com",
+                                   name=name, role_title=role, status="active", is_leader=leader))
+    db.session.commit()
+
+    team = landing_team()
+    assert [l["team_id"] for l in team["leaders"]] == ["GMK-0001", "GMK-0002", "GMK-0034", "GMK-0010"]
+    assert [m["name"] for m in team["members"]] == ["Riya S"]
+
+    page = client.get("/").get_data(as_text=True)
+    assert "x-ticker-team" in page and "Riya S" in page and 'href="/team/GMK-0011"' in page

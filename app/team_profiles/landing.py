@@ -54,6 +54,7 @@ def _fallback():
     return {
         "leaders": [dict(item, team_id=None, photo=None) for item in FALLBACK_LEADERS],
         "contributors": [],
+        "members": [],
         "from_profiles": False,
     }
 
@@ -95,8 +96,8 @@ def landing_team():
         current_app.logger.exception("Could not load team profiles for the landing page.")
         db.session.rollback()
         return fallback
-    leaders = [
-        {
+    def card(item):
+        return {
             "initials": initials(item["name"]),
             "name": item["name"],
             "role": item["role"],
@@ -104,16 +105,26 @@ def landing_team():
             "team_id": item["team_id"],
             "photo": item["photo"],
         }
-        for item in listed
-        if item["is_leader"]
-    ]
+
+    by_id = {item["team_id"]: item for item in listed}
+    # Leads: the team IDs pinned in config (LANDING_LEADER_TEAM_IDS) in that
+    # order, then anyone ticked "Show as a leader" on Team & access.
+    pinned_ids = current_app.config.get("LANDING_LEADER_TEAM_IDS") or ()
+    pinned = [by_id[team_id] for team_id in pinned_ids if team_id in by_id]
+    lead_ids = {item["team_id"] for item in pinned}
+    pinned += [item for item in listed if item["is_leader"] and item["team_id"] not in lead_ids]
+    lead_ids |= {item["team_id"] for item in pinned}
+    leaders = [card(item) for item in pinned]
+    # Everyone else on the team, for the scrolling photo strip.
+    members = [card(item) for item in listed if item["team_id"] not in lead_ids]
     contributors = [
         {"name": item["name"], "team_id": item["team_id"], "photo": item["photo"]}
         for item in listed
-        if item["portal_role"] == CONTRIBUTOR_ROLE and not item["is_leader"]
+        if item["portal_role"] == CONTRIBUTOR_ROLE and item["team_id"] not in lead_ids
     ]
     return {
         "leaders": leaders or fallback["leaders"],
         "contributors": contributors,
+        "members": members,
         "from_profiles": True,
     }

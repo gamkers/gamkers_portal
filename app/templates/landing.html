@@ -19,24 +19,29 @@
 </a>
 {%- endmacro %}
 {% set P = 'img/community/photos/' %}
-{% set DISCORD = 'https://discord.gg/9MWjDM3cTy' %}
+{% set DISCORD = discord_url %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0b0a">
-  <meta name="description" content="GAMKERS — a community-driven cybersecurity and technology ecosystem. Learn, build, share and grow through workshops, CTFs, hardware security and real-world projects.">
-  <meta property="og:title" content="GAMKERS · Cybersecurity & Technology Community">
-  <meta property="og:description" content="Learn. Build. Share. Grow. 200K+ on Instagram, 10,000+ students trained.">
+  <meta name="description" content="GAMKERS is India's fastest growing cybersecurity community. Hands-on hardware hacking, workshops, CTFs, talks, training and courses, online and offline.">
+  <meta property="og:title" content="GAMKERS · India's fastest growing cybersecurity community">
+  <meta property="og:description" content="Learn. Build. Share. Grow. Hardware hacking, workshops, CTFs and talks. 10,000+ students trained.">
   <meta property="og:image" content="{{ url_for('static', filename=P + 'students.jpg', _external=True) }}">
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
-  <title>GAMKERS · Cybersecurity &amp; Technology Community</title>
+  <title>GAMKERS · India's fastest growing cybersecurity community</title>
   <link rel="preload" as="font" type="font/woff2" href="{{ url_for('static', filename='fonts/inter-latin.woff2') }}" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
   <script src="{{ url_for('static', filename='js/landing.js') }}" defer></script>
 </head>
 <body>
+<!--
+  Hey, you read the source. Respect: that is how real recon starts.
+  Recon flag: GMK{v13w_s0urc3_4lw4ys}
+  Submit it in the terminal (the CTF hexagon). 5 more are hiding on this site.
+-->
 <div class="x-progress" aria-hidden="true"><span></span></div>
 {% include 'community/_icons.html' %}
 
@@ -45,11 +50,12 @@
   <div class="x-wrap x-nav-in">
     <a class="x-brand" href="#home"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="" width="26" height="26">GAMKERS<sup>™</sup></a>
     <nav class="x-links" aria-label="Sections">
-      <a href="#about" data-section="about">About</a>
+      <a href="#about" data-section="about">Story</a>
       <a href="#what-we-do" data-section="what-we-do">What we do</a>
       <a href="#hardware" data-section="hardware">Hardware</a>
-      <a href="#products" data-section="products">Products</a>
       <a href="#events" data-section="events">Events</a>
+      <a href="#programs" data-section="programs">Courses</a>
+      <a href="#products" data-section="products">Products</a>
       <a href="#team" data-section="team">Team</a>
       <a href="#faq" data-section="faq">FAQ</a>
     </nav>
@@ -60,11 +66,12 @@
     <button class="x-burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="x-mnav"><span></span><span></span></button>
   </div>
   <div class="x-mnav" id="x-mnav">
-    <a href="#about">About <span class="x-mono x-dim">01</span></a>
+    <a href="#about">Our story <span class="x-mono x-dim">01</span></a>
     <a href="#what-we-do">What we do <span class="x-mono x-dim">02</span></a>
-    <a href="#hardware">Hardware <span class="x-mono x-dim">05</span></a>
-    <a href="#products">Products <span class="x-mono x-dim">06</span></a>
-    <a href="#events">Events <span class="x-mono x-dim">07</span></a>
+    <a href="#hardware">Hardware <span class="x-mono x-dim">03</span></a>
+    <a href="#events">Events <span class="x-mono x-dim">04</span></a>
+    <a href="#programs">Courses <span class="x-mono x-dim">06</span></a>
+    <a href="#products">Products <span class="x-mono x-dim">07</span></a>
     <a href="#team">Team <span class="x-mono x-dim">08</span></a>
     <a href="#faq">FAQ <span class="x-mono x-dim">10</span></a>
     <div class="x-row-btns">
@@ -84,32 +91,30 @@
   <div class="x-wrap">
     <div class="x-hero-meta x-mono">
       <span><span class="x-dim">Community</span><b>Gamkers / India</b></span>
-      <span class="x-hide-sm"><span class="x-dim">Format</span><b>Online &amp; offline</b></span>
-      <span><span class="x-dim">Field</span><b>Cyber security</b></span>
+      <span class="x-hide-sm"><span class="x-dim">Focus</span><b>Hardware &amp; hands-on</b></span>
+      <span><span class="x-dim">Format</span><b>Online &amp; offline</b></span>
     </div>
   </div>
   <div class="x-rail" aria-label="Social links">
-    <a href="https://www.instagram.com/gamkers/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">{{ ic('instagram') }}</a>
-    <a href="https://www.youtube.com/@gamkeryt/featured" target="_blank" rel="noopener noreferrer" aria-label="YouTube">{{ ic('youtube') }}</a>
-    <a href="{{ DISCORD }}" target="_blank" rel="noopener noreferrer" aria-label="Discord">{{ ic('discord') }}</a>
+    {% for s in socials %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ s.name }}">{{ ic(s.key) }}</a>{% endfor %}
   </div>
   <div class="x-wrap">
-    <div class="x-hexes" aria-hidden="true">
-      <div class="x-hexw x-hexw-1"><div class="x-hex x-hex-pale"><span class="x-hex-tag">LAB_01</span><svg class="x-circuit" viewBox="0 0 232 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="tr"><path d="M78 54 H54 V34 H46"/><path d="M78 70 H38"/><path d="M92 46 V22 H122"/><path d="M108 46 V30 H152"/><path d="M124 58 H148 V48 H160"/><path d="M124 72 H144 V92 H158"/><path d="M96 80 V102 H58"/><path d="M112 80 V98 H132 V110"/></g><g class="pl"><path d="M78 54 H54 V34 H46" pathLength="100"/><path d="M78 70 H38" pathLength="100"/><path d="M92 46 V22 H122" pathLength="100"/><path d="M108 46 V30 H152" pathLength="100"/><path d="M124 58 H148 V48 H160" pathLength="100"/><path d="M124 72 H144 V92 H158" pathLength="100"/><path d="M96 80 V102 H58" pathLength="100"/><path d="M112 80 V98 H132 V110" pathLength="100"/></g><rect class="chip" x="78" y="46" width="46" height="34" rx="2"/><g class="pins"><rect x="83" y="42" width="3" height="4"/><rect x="83" y="80" width="3" height="4"/><rect x="91" y="42" width="3" height="4"/><rect x="91" y="80" width="3" height="4"/><rect x="99" y="42" width="3" height="4"/><rect x="99" y="80" width="3" height="4"/><rect x="107" y="42" width="3" height="4"/><rect x="107" y="80" width="3" height="4"/><rect x="115" y="42" width="3" height="4"/><rect x="115" y="80" width="3" height="4"/></g><text class="chip-label" x="101" y="66" text-anchor="middle">GMK</text><g class="pads"><circle cx="46" cy="34" r="3.4"/><circle cx="36" cy="70" r="3.4"/><circle cx="124" cy="22" r="3.4"/><circle cx="154" cy="30" r="3.4"/><circle cx="162" cy="48" r="3.4"/><circle cx="160" cy="92" r="3.4"/><circle cx="56" cy="102" r="3.4"/><circle cx="132" cy="112" r="3.4"/><circle cx="64" cy="86" r="3.4"/><circle cx="140" cy="76" r="3.4"/></g></svg><span class="x-hex-text">Hands-on hardware security labs</span></div></div>
-      <div class="x-hexw x-hexw-2"><div class="x-hex x-hex-logo"><span class="x-hex-tag">CORE_02</span><span class="x-hex-glow"></span><img src="{{ url_for('static', filename='img/logo.png') }}" alt="" width="768" height="768"><span class="x-scan"></span></div><svg class="x-trace" viewBox="0 0 116 100" preserveAspectRatio="none"><polygon class="x-trace-base" points="29,0.6 87,0.6 115.4,50 87,99.4 29,99.4 0.6,50"/><polygon points="29,0.6 87,0.6 115.4,50 87,99.4 29,99.4 0.6,50" pathLength="100"/></svg></div>
-      <div class="x-hexw x-hexw-3"><div class="x-hex x-hex-line"><svg viewBox="0 0 116 100" preserveAspectRatio="none"><polygon points="29,0.6 87,0.6 115.4,50 87,99.4 29,99.4 0.6,50"/><polygon class="x-trace-line" points="29,0.6 87,0.6 115.4,50 87,99.4 29,99.4 0.6,50" pathLength="100"/></svg><span class="x-hex-tag">CTF_03</span>
+    <div class="x-hexes">
+      <div class="x-hexw x-hexw-1"><button class="x-arena-open" type="button" data-lab-open aria-label="Enter the GAMKERS hardware lab: 6 circuit challenges"></button><div class="x-hex x-hex-pale" aria-hidden="true"><span class="x-hex-tag">LAB_01</span><svg class="x-circuit" viewBox="0 0 232 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="tr"><path d="M78 54 H54 V34 H46"/><path d="M78 70 H38"/><path d="M92 46 V22 H122"/><path d="M108 46 V30 H152"/><path d="M124 58 H148 V48 H160"/><path d="M124 72 H144 V92 H158"/><path d="M96 80 V102 H58"/><path d="M112 80 V98 H132 V110"/></g><g class="pl"><path d="M78 54 H54 V34 H46" pathLength="100"/><path d="M78 70 H38" pathLength="100"/><path d="M92 46 V22 H122" pathLength="100"/><path d="M108 46 V30 H152" pathLength="100"/><path d="M124 58 H148 V48 H160" pathLength="100"/><path d="M124 72 H144 V92 H158" pathLength="100"/><path d="M96 80 V102 H58" pathLength="100"/><path d="M112 80 V98 H132 V110" pathLength="100"/></g><rect class="chip" x="78" y="46" width="46" height="34" rx="2"/><g class="pins"><rect x="83" y="42" width="3" height="4"/><rect x="83" y="80" width="3" height="4"/><rect x="91" y="42" width="3" height="4"/><rect x="91" y="80" width="3" height="4"/><rect x="99" y="42" width="3" height="4"/><rect x="99" y="80" width="3" height="4"/><rect x="107" y="42" width="3" height="4"/><rect x="107" y="80" width="3" height="4"/><rect x="115" y="42" width="3" height="4"/><rect x="115" y="80" width="3" height="4"/></g><text class="chip-label" x="101" y="66" text-anchor="middle">GMK</text><g class="pads"><circle cx="46" cy="34" r="3.4"/><circle cx="36" cy="70" r="3.4"/><circle cx="124" cy="22" r="3.4"/><circle cx="154" cy="30" r="3.4"/><circle cx="162" cy="48" r="3.4"/><circle cx="160" cy="92" r="3.4"/><circle cx="56" cy="102" r="3.4"/><circle cx="132" cy="112" r="3.4"/><circle cx="64" cy="86" r="3.4"/><circle cx="140" cy="76" r="3.4"/></g></svg><span class="x-hex-text">Click to enter the lab · 6 boards</span></div></div>
+      <div class="x-hexw x-hexw-2" aria-hidden="true"><div class="x-hex x-hex-logo"><span class="x-hex-tag">CORE_02</span><span class="x-hex-glow"></span><img src="{{ url_for('static', filename='img/logo.png') }}" alt="" width="768" height="768"><span class="x-scan"></span></div><svg class="x-trace" viewBox="0 0 116 100" preserveAspectRatio="none"><polygon class="x-trace-base" points="29,0.6 87,0.6 115.4,50 87,99.4 29,99.4 0.6,50"/><polygon points="29,0.6 87,0.6 115.4,50 87,99.4 29,99.4 0.6,50" pathLength="100"/></svg></div>
+      <div class="x-hexw x-hexw-3"><button class="x-arena-open" type="button" data-arena-open aria-label="Hack in: open the GAMKERS CTF terminal"></button><div class="x-hex x-hex-line" aria-hidden="true"><svg viewBox="0 0 116 100" preserveAspectRatio="none"><polygon points="29,0.6 87,0.6 115.4,50 87,99.4 29,99.4 0.6,50"/><polygon class="x-trace-line" points="29,0.6 87,0.6 115.4,50 87,99.4 29,99.4 0.6,50" pathLength="100"/></svg><span class="x-hex-tag">CTF_03</span>
         <div class="x-ctf">
           <span class="x-ctf-icon">{{ ic('flag') }}</span>
           <div class="x-ctf-term"><span><b>$</b> nc arena.gamkers 1337</span><span class="ok">[+] web_01 · solved</span><span class="ok">[+] rf_02 · solved</span><span class="flag">flag{l3arn_bu1ld}</span><span><b>$</b> <i class="x-caret"></i></span></div>
-          <span class="x-ctf-cap">CTF arenas · online &amp; offline</span>
+          <span class="x-ctf-cap">Click to hack in · 7 flags</span>
         </div></div></div>
     </div>
     <div class="x-hero-foot">
-      <h1>Learn. Build.<br><span>Share. Grow.</span></h1>
+      <h1><small class="x-mono x-hero-kicker">Learn. Build. Share. Grow.</small>India's fastest growing<br><span>cybersecurity community.</span></h1>
       <div class="x-hero-copy">
-        <p><b>GAMKERS is a community-driven cybersecurity and technology ecosystem.</b> Workshops, CTFs, hardware labs and real-world projects, online and offline, for learners, builders and researchers.</p>
+        <p><b>We learn security by doing.</b> Hardware hacking labs, hands-on workshops, CTFs, talks, training and courses, online and on campus, for anyone curious enough to start.</p>
         <div class="x-row-btns">
-          <a class="x-btn x-btn-acc" href="{{ DISCORD }}" target="_blank" rel="noopener noreferrer">Join the community {{ ic('arrow') }}</a>
+          <a class="x-btn x-btn-acc" href="{{ DISCORD }}" target="_blank" rel="noopener noreferrer" data-join-gate>Join the community {{ ic('arrow') }}</a>
           <a class="x-btn" href="#events">Upcoming events</a>
         </div>
       </div>
@@ -119,14 +124,14 @@
       <div class="x-stat"><span class="x-mono">IG_followers</span><b><span data-count="200">200</span>K<em>+</em></b><span>on Instagram</span></div>
       <div class="x-stat"><span class="x-mono">Discord_members</span><b><span data-count="3.7">3.7</span>K<em>+</em></b><span>active on Discord</span></div>
       <div class="x-stat"><span class="x-mono">YT_subscribers</span><b><span data-count="10">10</span>K<em>+</em></b><span>on YouTube</span></div>
-      <div class="x-stat"><span class="x-mono">Students_trained</span><b><span data-count="10000">10,000</span><em>+</em></b><span>online &amp; offline</span></div>
+      <div class="x-stat"><span class="x-mono">Students_trained</span><b><span data-count="10000">10,000</span><em>+</em></b><span>in workshops &amp; programs</span></div>
     </div>
   </div>
 </section>
 
 <div class="x-ticker" aria-hidden="true">
   <div class="x-ticker-track">
-    {% for _ in range(2) %}<div class="x-ticker-set">{% for w in ['Learn','Build','Share','Grow','CTF arenas','Hardware labs','RF & SDR','IoT security','Open source','Community'] %}<span>{{ w }}</span><i class="x-hexdot"></i>{% endfor %}</div>{% endfor %}
+    {% for _ in range(2) %}<div class="x-ticker-set">{% for w in ['Hardware hacking','Workshops','CTFs','Talks','Training','Courses','RF & SDR','IoT security','Gadgets','Online & offline'] %}<span>{{ w }}</span><i class="x-hexdot"></i>{% endfor %}</div>{% endfor %}
   </div>
 </div>
 
@@ -164,29 +169,44 @@
 </section>
 {% endif %}
 
-{# ── 01 ABOUT ──────────────────────────────────────────── #}
+{# ── 01 ABOUT: our story + where to join (counts live in app/main/community.py) #}
 <section id="about" class="x-sec">
   <div class="x-wrap">
-    {{ sechead('01', 'About Gamkers', 'Est. as a community') }}
+    {{ sechead('01', 'Our story', 'Made in India') }}
     <div class="x-secbody">
       <div class="x-about">
         <figure class="x-about-photo x-rv">
-          <div class="x-bw" data-parallax><img src="{{ url_for('static', filename=P + 'students.jpg') }}" alt="Gamkers learners working together" loading="lazy" width="1200" height="800"></div>
-          <figcaption class="x-mono"><span>Community session</span><span class="x-dim">FIG_01</span></figcaption>
+          <div class="x-bw" data-parallax><img src="{{ url_for('static', filename=P + 'story-lab.webp') }}" alt="Gamkers members testing hardware boards around a laptop in a lab" loading="lazy" width="1125" height="2000"></div>
+          <figcaption class="x-mono"><span>Hardware lab session</span><span class="x-dim">FIG_01</span></figcaption>
         </figure>
         <div class="x-rv">
-          <p class="x-statement">“We believe cybersecurity can't be mastered through theory alone. <span>It takes experimentation, problem-solving, collaboration and real-world exposure.”</span></p>
+          <p class="x-statement">Security is learned with your hands, <span>not from slides.</span></p>
+          <div class="x-story">
+            <p>Gamkers started with a simple idea: the best way to understand a system is to take it apart. So instead of only teaching theory, we put real tools and real hardware in people's hands and let them try, break and fix things together.</p>
+            <p>That idea grew into one of India's fastest growing cybersecurity communities. Today more than <b>10,000 students</b> have learned with us through workshops, CTFs, talks, training programs and courses, online and on campus. Hundreds of thousands more follow along every day.</p>
+          </div>
           <div class="x-about-cols">
-            <div><span class="x-mono">Mission</span><h3>Accessible, practical, community-driven</h3><p>Make cybersecurity and emerging technology education accessible and hands-on — for students, developers, researchers and professionals.</p></div>
-            <div><span class="x-mono">Vision</span><h3>A safer digital world, built by many</h3><p>A generation of skilled professionals, independent researchers and innovators who learned by doing.</p></div>
+            <div><span class="x-mono">Mission</span><h3>Make security practical for everyone</h3><p>Hands-on cybersecurity and hardware learning that any student, developer or researcher can start, whatever their background.</p></div>
+            <div><span class="x-mono">Vision</span><h3>A generation that learned by doing</h3><p>Skilled professionals, independent researchers and makers who build a safer digital India.</p></div>
           </div>
         </div>
       </div>
-      <div class="x-pillars" data-stagger>
-        <div class="x-pillar"><span class="x-mono">P_01</span><h4>Education</h4><p>Practical, industry-relevant learning.</p></div>
-        <div class="x-pillar"><span class="x-mono">P_02</span><h4>Community</h4><p>A space for learners, builders and researchers.</p></div>
-        <div class="x-pillar"><span class="x-mono">P_03</span><h4>Innovation</h4><p>Hands-on projects and real-world solutions.</p></div>
-        <div class="x-pillar"><span class="x-mono">P_04</span><h4>Collaboration</h4><p>With colleges, communities and industry.</p></div>
+      <div class="x-comm">
+        <div class="x-comm-head x-rv">
+          <h3>Join us where you already are.</h3>
+          <p>Pick a platform. Every one of them leads to the same community.</p>
+        </div>
+        <div class="x-comm-grid" data-stagger>
+          {% for s in socials %}
+          <a class="x-comm-card is-{{ s.key }}" href="{{ s.url }}" target="_blank" rel="noopener noreferrer">
+            <span class="x-comm-top">{{ ic(s.key) }}<span class="x-mono">{{ s.name }}</span></span>
+            {% if s.count %}<b class="x-comm-num"><span data-count="{{ s.count }}">{{ s.count }}</span>{{ s.unit }}<em>+</em></b><span class="x-comm-label">{{ s.label }}</span>
+            {% else %}<b class="x-comm-num x-comm-word">{{ s.handle }}</b><span class="x-comm-label">{{ s.name }}</span>{% endif %}
+            <p>{{ s.blurb }}</p>
+            <span class="x-comm-go">{{ s.action }} {{ ic('arrow') }}</span>
+          </a>
+          {% endfor %}
+        </div>
       </div>
     </div>
   </div>
@@ -195,147 +215,76 @@
 {# ── 02 WHAT WE DO ─────────────────────────────────────── #}
 <section id="what-we-do" class="x-sec">
   <div class="x-wrap">
-    {{ sechead('02', 'What we do', '6 domains') }}
+    {{ sechead('02', 'What we do', 'Hands-on first') }}
     <div class="x-secbody">
       <div class="x-head x-rv">
-        <h2 class="x-h2">Learn. Experiment.<br><span>Build. Secure.</span></h2>
-        <p class="x-lead">A practical learning ecosystem across cybersecurity, hardware and emerging technology — on real tools, real devices and real projects.</p>
+        <h2 class="x-h2">Everything we run, <span>you get to touch.</span></h2>
+        <p class="x-lead">Hardware and hands-on workshops are at the heart of Gamkers. Around them we run events, training, CTFs and talks, and build our own courses, products and gadgets.</p>
       </div>
       <div class="x-bento" data-stagger>
         <article class="x-tile x-tile-a">
           <div class="x-duo" data-parallax><img src="{{ url_for('static', filename=P + 'circuit.jpg') }}" alt="" loading="lazy" width="1200" height="800"></div>
           <div class="x-tile-in">
-            <span class="x-mono">Domain_03 · Our speciality</span>
-            <h3>Hardware &amp; embedded security</h3>
-            <p>IoT security, ESP32, embedded systems, RF, SDR and hardware penetration testing — on real devices, in a guided environment.</p>
+            <span class="x-mono">Focus_01 · Our speciality</span>
+            <h3>Hardware security</h3>
+            <p>RF, SDR, IoT, ESP32, firmware and wireless security, learned on real devices like Flipper Zero and HackRF in a guided lab.</p>
           </div>
         </article>
         <article class="x-tile">
-          <span class="x-mono">Domain_01</span>
+          <span class="x-mono">Focus_02</span>
           <div class="x-term"><b>$</b> nmap -sV <i>lab.gamkers</i><br><b>$</b> burpsuite --proxy<br><b>$</b> ./exploit.py <i>--ethical</i><br><b>$</b> <span class="x-caret"></span></div>
-          <h3>Cybersecurity education</h3>
-          <p>Ethical hacking, pentesting, web security and research.</p>
+          <h3>Hands-on workshops</h3>
+          <p>You type every command yourself. No demos you can only watch.</p>
         </article>
         <article class="x-tile x-tile-num">
           <span class="x-mono">Trained</span>
           <b>10K<em>+</em></b>
-          <p>Students through online and offline workshops and programs.</p>
+          <p>Students learned with us online and on campus.</p>
         </article>
         <article class="x-tile x-tile-acc">
           {{ ic('flag') }}
-          <h3>CTF arenas</h3>
-          <p>Competitions that test and sharpen practical skills — online and on campus.</p>
+          <h3>CTFs &amp; timed challenges</h3>
+          <p>Capture the flag arenas and offline speed challenges with a live leaderboard.</p>
         </article>
         <article class="x-tile">
-          <span class="x-mono">Domain_02</span>
+          <span class="x-mono">Focus_03</span>
           <div class="x-alerts x-alerts-live">
             <div><span></span>auth.log · brute force<em>blocked</em></div>
             <div class="warn"><span></span>dns · beaconing<em>review</em></div>
             <div class="crit"><span></span>edr · lateral move<em>respond</em></div>
           </div>
-          <h3>Security operations (SOC)</h3>
-          <p>SIEM, threat detection, incident response, forensics.</p>
+          <h3>Training programs</h3>
+          <p>Structured paths in ethical hacking, web security, SOC and Python.</p>
         </article>
         <article class="x-tile">
-          <span class="x-mono">Domain_04</span>
-          <h3>Artificial intelligence</h3>
-          <p>Generative AI, AI agents, AI-powered security tools and automation.</p>
+          <span class="x-mono">Focus_04</span>
+          <h3>Online &amp; offline events</h3>
+          <p>Live online sessions for everyone, plus college workshops and meetups in person.</p>
         </article>
         <article class="x-tile">
-          <span class="x-mono">Domain_05</span>
-          <h3>Network &amp; infrastructure</h3>
-          <p>Protocol security, Linux, infrastructure and cloud security.</p>
+          <span class="x-mono">Focus_05</span>
+          <h3>Talks</h3>
+          <p>Practitioners and community members sharing real research, tools and stories.</p>
         </article>
         <article class="x-tile x-tile-wide">
-          <span class="x-mono">Domain_06</span>
-          <h3>Development &amp; engineering</h3>
-          <p>Python, automation, reverse engineering, open-source development and real-world projects with the community.</p>
+          <span class="x-mono">Focus_06</span>
+          <h3>Courses, products &amp; gadgets</h3>
+          <p>Self-paced courses to keep learning, and our own hacking gadgets, GhostChip and Phantom32, designed in-house for ethical research.</p>
         </article>
       </div>
     </div>
   </div>
 </section>
 
-{# ── 03 HOW WE LEARN ───────────────────────────────────── #}
-<section id="learn" class="x-sec">
-  <div class="x-wrap">
-    {{ sechead('03', 'How we learn', 'Online + offline') }}
-    <div class="x-secbody">
-      <div class="x-path">
-        <div class="x-path-side x-rv">
-          <h2 class="x-h2">Practical learning <span>at scale.</span></h2>
-          <p class="x-lead">From live sessions to campus events, every path ends with something you've actually done — not just watched.</p>
-          <div class="x-row-btns"><a class="x-btn x-btn-acc" href="{{ DISCORD }}" target="_blank" rel="noopener noreferrer">Start on Discord {{ ic('arrow') }}</a></div>
-        </div>
-        <div class="x-rv">
-          <ol class="x-steps" data-steps data-stagger>
-            {% for s in [
-              ['Learn the fundamentals', 'Live online sessions and structured paths in Python, networking, Linux and security basics.'],
-              ['Practice on real hardware', 'Guided labs with Flipper Zero, HackRF, ESP32 and SDR — RF, IoT and embedded security.'],
-              ['Compete in CTFs', 'Online and offline capture-the-flag arenas that test and sharpen real-world skills.'],
-              ['Build real projects', 'Open-source tools, security research and projects built together with the community.'],
-              ['Share & contribute', 'Teach, write, speak at events and become a Gamkers contributor.']
-            ] %}
-            <li class="x-step{{ ' is-active' if loop.first }}">
-              <button type="button" aria-expanded="{{ 'true' if loop.first else 'false' }}"><span class="box">{{ ic('check') }}</span><span class="t">{{ s[0] }}</span><span class="n">0{{ loop.index }}</span></button>
-              <div class="d"><div><p>{{ s[1] }}</p></div></div>
-            </li>
-            {% endfor %}
-          </ol>
-          <div class="x-modes">
-            <div><span class="x-mono">Online</span><p>Live technical workshops, training programs, CTF competitions and expert-led sessions.</p></div>
-            <div><span class="x-mono">Offline</span><p>Hands-on workshops, hardware hacking demos, RF security sessions and college events.</p></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-{# ── 04 PROGRAMS & TOOLS ───────────────────────────────── #}
-<section id="programs" class="x-sec">
-  <div class="x-wrap">
-    {{ sechead('04', 'Programs & tools', 'Bootcamp + apps') }}
-    <div class="x-secbody">
-      <div class="x-prog">
-        <div class="x-prog-media x-rv">
-          <div class="x-duo" data-parallax><img src="{{ url_for('static', filename=P + 'code.jpg') }}" alt="" loading="lazy" width="1200" height="800"></div>
-          <span class="x-mono">Bootcamp_01</span>
-          <h3>Two courses.<br>One bootcamp.</h3>
-        </div>
-        <div class="x-prog-body x-rv">
-          <h2 class="x-h2">Structured paths. <span>Real tools.</span></h2>
-          <div class="x-courses">
-            <div><h4>{{ ic('code') }} Python programming</h4>
-              <ul>{% for c in ['Fundamentals of Python','Functional & object-oriented programming','Web scraping and automation','Real-world project implementation'] %}<li><span>0{{ loop.index }}</span>{{ c }}</li>{% endfor %}</ul></div>
-            <div><h4>{{ ic('shield') }} Ethical hacking</h4>
-              <ul>{% for c in ['MAC changers, ARP and DNS spoofers','Build sniffers and network scanners','Pen-testing websites and systems','Exploit vulnerabilities ethically'] %}<li><span>0{{ loop.index }}</span>{{ c }}</li>{% endfor %}</ul></div>
-          </div>
-          <div class="x-row-btns"><a class="x-btn x-btn-acc" href="https://course.gamkers.in/" target="_blank" rel="noopener noreferrer">Enroll now {{ ic('arrow') }}</a></div>
-        </div>
-      </div>
-      <div class="x-tools" data-stagger>
-        {% for t in [
-          ['CLI tool','FlawHunt CLI','AI-powered terminal to simplify commands, automate workflows and secure your environment.','https://github.com/gamkers'],
-          ['Mobile app','GamkersGPT','Your cybersecurity AI assistant — ask, learn and solve challenges from your phone.','https://gamkersgpt.studentbae.in/'],
-          ['Web app','SentinelX','AI-powered threat analysis. Upload, analyze and understand threats in real time.','https://gamkerscyberanalysis.streamlit.app']
-        ] %}
-        <a class="x-tool" href="{{ t[3] }}" target="_blank" rel="noopener noreferrer"><span class="x-mono">{{ t[0] }}</span><b>{{ t[1] }}</b><p>{{ t[2] }}</p>{{ ic('arrow') }}</a>
-        {% endfor %}
-      </div>
-    </div>
-  </div>
-</section>
-
-{# ── 05 HARDWARE ───────────────────────────────────────── #}
+{# ── 03 HARDWARE ───────────────────────────────────────── #}
 <section id="hardware" class="x-sec">
   <div class="x-wrap">
-    {{ sechead('05', 'Hardware security', 'Our speciality') }}
+    {{ sechead('03', 'Hardware security', 'Our speciality') }}
     <div class="x-secbody">
       <div class="x-hw">
         <div class="x-hw-side x-rv">
-          <h2 class="x-h2">Beyond software. <span>Into hardware.</span></h2>
-          <p class="x-lead">Hands-on exposure to devices, radio and embedded systems — on real hardware, in a safe and guided environment.</p>
+          <h2 class="x-h2">We don't just use hardware. <span>We build it.</span></h2>
+          <p class="x-lead">This is where Gamkers is different. We design our own boards, write our own firmware and build devices that pentest for you. Then we bring them to every lab, so you learn how attacks work on real hardware, safely and ethically.</p>
           <div class="x-hw-hex" aria-hidden="true">
             <svg viewBox="0 0 116 100" preserveAspectRatio="none"><polygon points="29,0.5 87,0.5 115.5,50 87,99.5 29,99.5 0.5,50"/></svg>
             <div class="x-hex x-duo"><img src="{{ url_for('static', filename=P + 'cyber.jpg') }}" alt="" loading="lazy" width="1200" height="800"></div>
@@ -348,10 +297,10 @@
           {% for h in [
             ['RF_01','Radio frequency (RF) security','Wireless communication analysis, protocol exploration and security testing.'],
             ['SDR_02','Software defined radio','Signal analysis, protocol exploration and real-world RF experiments.'],
-            ['IOT_03','IoT & embedded security','Security testing for IoT devices, ESP32 and embedded systems.'],
-            ['HW_04','Hardware penetration testing','Hands-on security testing of physical devices and interfaces.'],
-            ['FW_05','Firmware analysis','Extracting, analyzing and understanding device firmware.'],
-            ['WL_06','Wireless & device security','Wi-Fi, Bluetooth, BLE, NFC, RFID and other wireless technologies.']
+            ['PCB_03','We build our own PCBs','From schematic to soldered board, we design and assemble the circuit boards our tools run on.'],
+            ['FW_04','We write our own firmware','Custom firmware for every device we make, written, tested and updated in-house.'],
+            ['HW_05','Hardware that pentests for you','Plug-in devices that run security tests on their own, so you can focus on what they find.'],
+            ['AI_06','AI-integrated pentesting tools','AI built into our tools to generate payloads, automate tests and explain the results.']
           ] %}
           <div class="x-spec"><span class="x-mono">{{ h[0] }}</span><div><h3>{{ h[1] }}</h3><p>{{ h[2] }}</p></div></div>
           {% endfor %}
@@ -361,50 +310,15 @@
   </div>
 </section>
 
-{# ── 06 PRODUCTS ───────────────────────────────────────── #}
-<section id="products" class="x-sec">
-  <div class="x-wrap">
-    {{ sechead('06', 'Gamkers hardware', '2 devices') }}
-    <div class="x-secbody">
-      <div class="x-head x-rv">
-        <h2 class="x-h2">Built for hackers. <span>Engineered in-house.</span></h2>
-        <p class="x-lead">Purpose-built devices for security research, wireless experimentation and IoT development — designed for responsible, ethical use.</p>
-      </div>
-      <div class="x-prods" data-stagger>
-        <a class="x-prod" href="{{ url_for('main.product_ghostchip') }}">
-          <div class="x-prod-img"><span class="x-mono">New</span><img src="{{ url_for('static', filename='img/community/ghostchip/frontview.jpeg') }}" alt="GhostChip" loading="lazy"></div>
-          <div class="x-prod-body">
-            <span class="x-mono">ESP32-S3 · AI BadUSB</span>
-            <h3>GhostChip</h3>
-            <p>The world's first AI-powered BadUSB: a pocket-sized ESP32-S3 platform with AI DuckyScript generation, Wi-Fi/BLE tooling, MicroSD and a companion app.</p>
-            <div class="x-prod-specs"><span>AI scripts</span><span>Wi-Fi + BLE</span><span>Plug &amp; play</span></div>
-            <span class="x-arrow-link">Explore GhostChip {{ ic('arrow') }}</span>
-          </div>
-        </a>
-        <a class="x-prod" href="{{ url_for('main.product_phantom32') }}">
-          <div class="x-prod-img"><span class="x-mono">Flagship</span><img src="{{ url_for('static', filename='img/community/phantom/front.jpeg') }}" alt="Phantom32" loading="lazy"></div>
-          <div class="x-prod-body">
-            <span class="x-mono">Handheld field tool</span>
-            <h3>Phantom32</h3>
-            <p>Sub-GHz (CC1101), Wi-Fi, BLE, IR and HID in one handheld — OLED display, 5-way navigation, LiPo battery and GPIO expansion.</p>
-            <div class="x-prod-specs"><span>CC1101 Sub-GHz</span><span>OLED + nav pad</span><span>LiPo + USB-C</span></div>
-            <span class="x-arrow-link">Explore Phantom32 {{ ic('arrow') }}</span>
-          </div>
-        </a>
-      </div>
-    </div>
-  </div>
-</section>
-
-{# ── 07 EVENTS ─────────────────────────────────────────── #}
+{# ── 04 EVENTS ─────────────────────────────────────────── #}
 {% set fallback = ['workshop.jpg','conference.jpg','audience.jpg','students.jpg','team.jpg'] %}
 <section id="events" class="x-sec">
   <div class="x-wrap">
-    {{ sechead('07', 'Events & challenges', (upcoming_events|length + active_challenges|length) ~ ' upcoming') }}
+    {{ sechead('04', 'Events & challenges', (upcoming_events|length + active_challenges|length) ~ ' upcoming') }}
     <div class="x-secbody">
       <div class="x-head x-rv">
         <h2 class="x-h2">Learn together. <span>Build together.</span></h2>
-        <p class="x-lead">Workshops, CTFs and sessions, online and offline. Every event has its own page with full details and registration.</p>
+        <p class="x-lead">Workshops, CTFs, talks and timed challenges, online and offline. Open any card for the full details, then register on its page.</p>
       </div>
       {% if upcoming_events or active_challenges %}
         <div class="x-rail-scroll" data-stagger>
@@ -430,6 +344,16 @@
       {% else %}
         <div class="x-empty x-rv"><b>No upcoming events right now.</b>Join our Discord to hear about the next workshop or CTF first.</div>
       {% endif %}
+
+      <div class="x-invite x-rv" id="invite">
+        <span class="x-invite-ic">{{ ic('building') }}</span>
+        <div>
+          <span class="x-mono">For colleges</span>
+          <h3>Bring Gamkers to your college.</h3>
+          <p>Hands-on workshops, hardware hacking demos, CTFs and talks on your campus. Message us and we will plan it with you.</p>
+        </div>
+        <a class="x-btn x-btn-acc" href="{{ college_invite_url }}" target="_blank" rel="noopener noreferrer">{{ ic('whatsapp') }} Invite us for your event</a>
+      </div>
 
       {% if completed_events or finished_challenges %}
       <div class="x-past" id="past-events">
@@ -484,6 +408,113 @@
   </div>
 </section>
 
+{# ── 05 HOW YOU GROW ───────────────────────────────────── #}
+<section id="learn" class="x-sec x-sec-photo">
+  <div class="x-sec-bg" aria-hidden="true"><img src="{{ url_for('static', filename=P + 'grow-lab.webp') }}" alt="" loading="lazy" decoding="async" width="887" height="1774"></div>
+  <div class="x-wrap">
+    {{ sechead('05', 'How you grow', 'Five steps') }}
+    <div class="x-secbody">
+      <div class="x-path">
+        <div class="x-path-side x-rv">
+          <h2 class="x-h2">From first command <span>to contributor.</span></h2>
+          <p class="x-lead">From live sessions to campus events, every step ends with something you have actually done, not just watched.</p>
+          <div class="x-row-btns"><a class="x-btn x-btn-acc" href="{{ DISCORD }}" target="_blank" rel="noopener noreferrer">Start on Discord {{ ic('arrow') }}</a></div>
+        </div>
+        <div class="x-rv">
+          <ol class="x-steps" data-steps data-stagger>
+            {% for s in [
+              ['Learn the fundamentals', 'Live online sessions and structured paths in Python, networking, Linux and security basics.'],
+              ['Practice on real hardware', 'Guided labs with Flipper Zero, HackRF, ESP32 and SDR for RF, IoT and embedded security.'],
+              ['Compete in CTFs', 'Online and offline capture-the-flag arenas that test and sharpen real-world skills.'],
+              ['Build real projects', 'Open-source tools, security research and projects built together with the community.'],
+              ['Share & contribute', 'Give a talk, mentor at a workshop and join the Gamkers team as a contributor.']
+            ] %}
+            <li class="x-step{{ ' is-active' if loop.first }}">
+              <button type="button" aria-expanded="{{ 'true' if loop.first else 'false' }}"><span class="box">{{ ic('check') }}</span><span class="t">{{ s[0] }}</span><span class="n">0{{ loop.index }}</span></button>
+              <div class="d"><div><p>{{ s[1] }}</p></div></div>
+            </li>
+            {% endfor %}
+          </ol>
+          <div class="x-modes">
+            <div><span class="x-mono">Online</span><p>Live technical workshops, training programs, CTF competitions and expert-led sessions.</p></div>
+            <div><span class="x-mono">Offline</span><p>Hands-on workshops, hardware hacking demos, RF security sessions and college events.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ── 06 COURSES & TOOLS ───────────────────────────────── #}
+<section id="programs" class="x-sec">
+  <div class="x-wrap">
+    {{ sechead('06', 'Courses & training', 'Bootcamp + tools') }}
+    <div class="x-secbody">
+      <div class="x-prog">
+        <div class="x-prog-media x-rv">
+          <div class="x-duo" data-parallax><img src="{{ url_for('static', filename=P + 'code.jpg') }}" alt="" loading="lazy" width="1200" height="800"></div>
+          <span class="x-mono">Bootcamp_01</span>
+          <h3>Two courses.<br>One bootcamp.</h3>
+        </div>
+        <div class="x-prog-body x-rv">
+          <h2 class="x-h2">Keep learning <span>after the workshop.</span></h2>
+          <div class="x-courses">
+            <div><h4>{{ ic('code') }} Python programming</h4>
+              <ul>{% for c in ['Fundamentals of Python','Functional & object-oriented programming','Web scraping and automation','Real-world project implementation'] %}<li><span>0{{ loop.index }}</span>{{ c }}</li>{% endfor %}</ul></div>
+            <div><h4>{{ ic('shield') }} Ethical hacking</h4>
+              <ul>{% for c in ['MAC changers, ARP and DNS spoofers','Build sniffers and network scanners','Pen-testing websites and systems','Exploit vulnerabilities ethically'] %}<li><span>0{{ loop.index }}</span>{{ c }}</li>{% endfor %}</ul></div>
+          </div>
+          <div class="x-row-btns"><a class="x-btn x-btn-acc" href="https://course.gamkers.in/" target="_blank" rel="noopener noreferrer">Enroll now {{ ic('arrow') }}</a></div>
+        </div>
+      </div>
+      <div class="x-tools" data-stagger>
+        {% for t in [
+          ['CLI tool','FlawHunt CLI','AI-powered terminal to simplify commands, automate workflows and secure your environment.','https://github.com/gamkers'],
+          ['Mobile app','GamkersGPT','Your cybersecurity AI assistant. Ask, learn and solve challenges from your phone.','https://gamkersgpt.studentbae.in/'],
+          ['Web app','SentinelX','AI-powered threat analysis. Upload, analyze and understand threats in real time.','https://gamkerscyberanalysis.streamlit.app']
+        ] %}
+        <a class="x-tool" href="{{ t[3] }}" target="_blank" rel="noopener noreferrer"><span class="x-mono">{{ t[0] }}</span><b>{{ t[1] }}</b><p>{{ t[2] }}</p>{{ ic('arrow') }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ── 07 PRODUCTS ───────────────────────────────────────── #}
+<section id="products" class="x-sec">
+  <div class="x-wrap">
+    {{ sechead('07', 'Products & gadgets', 'Designed in-house') }}
+    <div class="x-secbody">
+      <div class="x-head x-rv">
+        <h2 class="x-h2">We build the gadgets <span>we teach with.</span></h2>
+        <p class="x-lead">What starts in our labs becomes a product. Purpose-built devices for security research, wireless experiments and IoT development, designed for responsible, ethical use.</p>
+      </div>
+      <div class="x-prods" data-stagger>
+        <a class="x-prod" href="{{ url_for('main.product_ghostchip') }}">
+          <div class="x-prod-img"><span class="x-mono">New</span><img src="{{ url_for('static', filename='img/community/ghostchip/frontview.jpeg') }}" alt="GhostChip" loading="lazy"></div>
+          <div class="x-prod-body">
+            <span class="x-mono">ESP32-S3 · AI BadUSB</span>
+            <h3>GhostChip</h3>
+            <p>The world's first AI-powered BadUSB: a pocket-sized ESP32-S3 platform with AI DuckyScript generation, Wi-Fi/BLE tooling, MicroSD and a companion app.</p>
+            <div class="x-prod-specs"><span>AI scripts</span><span>Wi-Fi + BLE</span><span>Plug &amp; play</span></div>
+            <span class="x-arrow-link">Explore GhostChip {{ ic('arrow') }}</span>
+          </div>
+        </a>
+        <a class="x-prod" href="{{ url_for('main.product_phantom32') }}">
+          <div class="x-prod-img"><span class="x-mono">Flagship</span><img src="{{ url_for('static', filename='img/community/phantom/front.jpeg') }}" alt="Phantom32" loading="lazy"></div>
+          <div class="x-prod-body">
+            <span class="x-mono">Handheld field tool</span>
+            <h3>Phantom32</h3>
+            <p>Sub-GHz (CC1101), Wi-Fi, BLE, IR and HID in one handheld, with an OLED display, 5-way navigation, LiPo battery and GPIO expansion.</p>
+            <div class="x-prod-specs"><span>CC1101 Sub-GHz</span><span>OLED + nav pad</span><span>LiPo + USB-C</span></div>
+            <span class="x-arrow-link">Explore Phantom32 {{ ic('arrow') }}</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
 {# ── 08 TEAM ───────────────────────────────────────────── #}
 {# Leaders and contributors come from team profiles (app/team_profiles/landing.py), with built-in leaders as a fallback. #}
 <section id="team" class="x-sec">
@@ -492,16 +523,34 @@
     <div class="x-secbody">
       <div class="x-head x-rv">
         <h2 class="x-h2">The people <span>behind Gamkers.</span></h2>
-        <p class="x-lead">Security enthusiasts, developers, educators and contributors making cybersecurity learning practical and community-driven.</p>
+        <p class="x-lead">The researchers, builders, trainers and volunteers who run every workshop, CTF and talk.</p>
       </div>
       <div class="x-leads" data-stagger>
         {% for l in team.leaders %}
         {% if l.team_id %}<a class="x-lead-card" href="{{ url_for('team_profiles.public_profile', team_id=l.team_id) }}">{% else %}<div class="x-lead-card">{% endif %}
-          <span class="x-lead-hex{{ ' has-photo' if l.photo }}">{% if l.photo %}<img src="{{ l.photo }}" alt="Photo of {{ l.name }}" width="88" height="76" loading="lazy" decoding="async">{% else %}{{ l.initials }}{% endif %}</span>
+          <span class="x-lead-hex{{ ' has-photo' if l.photo }}">{% if l.photo %}<img src="{{ l.photo }}" alt="Photo of {{ l.name }}" width="240" height="240" loading="lazy" decoding="async">{% else %}{{ l.initials }}{% endif %}</span>
           <div><h3>{{ l.name }}</h3><span class="x-mono">{{ l.role }}</span></div>
         {% if l.team_id %}</a>{% else %}</div>{% endif %}
         {% endfor %}
       </div>
+      {% if team.members %}
+      {# Everyone else on the team, scrolling right to left. The row is repeated so a small team still fills the strip. #}
+      {% set row = team.members * ((8 // team.members|length) + 1) %}
+      <div class="x-ticker x-ticker-team" aria-label="Gamkers team members">
+        <div class="x-ticker-track">
+          {% for copy in range(2) %}
+          <div class="x-ticker-set"{% if copy %} aria-hidden="true"{% endif %}>
+            {% for m in row %}
+            {% if m.team_id %}<a class="x-member" href="{{ url_for('team_profiles.public_profile', team_id=m.team_id) }}"{% if copy or loop.index > team.members|length %} tabindex="-1"{% endif %}>{% else %}<span class="x-member">{% endif %}
+              <span class="x-member-ph">{% if m.photo %}<img src="{{ m.photo }}" alt="" width="96" height="96" decoding="async">{% else %}{{ m.initials }}{% endif %}</span>
+              <span class="x-member-tx"><b>{{ m.name }}</b><small>{{ m.role }}</small></span>
+            {% if m.team_id %}</a>{% else %}</span>{% endif %}
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
       {% if team.contributors %}
       <div class="x-crew x-rv">
         <div class="x-crew-count"><b>{{ team.contributors|length }}</b><span>contributors across research, content, hardware and events.</span></div>
@@ -519,11 +568,11 @@
 {# ── 09 SPONSORS ───────────────────────────────────────── #}
 <section id="sponsors" class="x-sec x-pale">
   <div class="x-wrap">
-    {{ sechead('09', 'Our sponsors', 'Hardware partners') }}
+    {{ sechead('09', 'Partners', 'Hardware sponsors') }}
     <div class="x-secbody">
       <div class="x-head x-rv">
         <h2 class="x-h2">Powered by the people <span>who build the hardware.</span></h2>
-        <p class="x-lead">They make the devices our community learns on — ESP32 and LoRa boards, SDRs and single-board computers.</p>
+        <p class="x-lead">They make the devices our community learns on: ESP32 and LoRa boards, SDRs and single-board computers.</p>
       </div>
       <div class="x-spons" data-stagger>
         {% for s in [
@@ -542,7 +591,7 @@
       </div>
       <div class="x-spon-cta x-rv">
         <div><b>Want to support the community?</b><span>Partner with Gamkers on workshops, CTFs and hardware labs.</span></div>
-        <a class="x-btn x-btn-ink" href="mailto:gamkers@gmail.com?subject=Sponsoring%20Gamkers">Become a sponsor {{ ic('arrow') }}</a>
+        <a class="x-btn x-btn-ink" href="mailto:gamkersofficial@gmail.com?subject=Sponsoring%20Gamkers">Become a sponsor {{ ic('arrow') }}</a>
       </div>
     </div>
   </div>
@@ -556,17 +605,17 @@
       <div class="x-faq-grid">
         <div class="x-faq-side x-rv">
           <h2 class="x-h2">Questions, <span>answered.</span></h2>
-          <p class="x-lead">Joining, events and contributing — the short version.</p>
-          <div class="x-contact"><span class="x-mono">Still have a question?</span><a href="mailto:gamkers@gmail.com">gamkers@gmail.com</a></div>
+          <p class="x-lead">Joining, events and hardware, the short version.</p>
+          <div class="x-contact"><span class="x-mono">Still have a question?</span><a href="mailto:gamkersofficial@gmail.com">gamkersofficial@gmail.com</a></div>
         </div>
         <div class="x-faq" data-stagger>
           {% for f in [
-            ['Who can join Gamkers?', 'Anyone curious about cybersecurity and technology — students taking their first step, developers exploring new domains, and professionals who want to share knowledge.'],
-            ['Do I need prior experience?', 'No. Sessions range from fundamentals to advanced topics, and you learn by experimenting with real tools, devices and projects in a guided environment.'],
-            ['How do I register for an event?', 'Open any event in the <a href="#events">Events</a> section. Each event has its own page with the date, time, venue and full description — register there.'],
-            ['Can my college host a Gamkers workshop?', 'Yes. We collaborate with colleges on workshops, technical talks and hands-on sessions, including hardware and RF security demos. Write to <a href="mailto:gamkers@gmail.com">gamkers@gmail.com</a>.'],
-            ['How can I become a contributor?', 'Join our Discord and get involved in research, content, hardware projects or community events.'],
-            ['Where can I follow Gamkers?', 'Instagram <a href="https://www.instagram.com/gamkers/" target="_blank" rel="noopener noreferrer">@gamkers</a>, YouTube <a href="https://www.youtube.com/@gamkeryt/featured" target="_blank" rel="noopener noreferrer">Gamkers</a>, and our <a href="https://discord.gg/9MWjDM3cTy" target="_blank" rel="noopener noreferrer">Discord community</a>.']
+            ['What is Gamkers?', "India's fastest growing cybersecurity community. We focus on hardware security and hands-on workshops, and run online and offline events, training, CTFs and talks, along with our own courses and gadgets."],
+            ['Do I need prior experience?', 'No. Many members start with zero background. Sessions go from fundamentals to advanced topics, and you always learn by doing in a guided setup.'],
+            ['Do I need my own hardware?', 'Not for workshops. We bring the devices to offline labs. If you want your own, our <a href="#products">gadgets</a> and partner boards are a good place to start.'],
+            ['How do I register for an event or challenge?', 'Open any card in <a href="#events">Events &amp; challenges</a>. Each one has its own page with the date, venue and details, and you register there.'],
+            ['Can my college host a Gamkers workshop?', 'Yes. We run workshops, talks and hardware demos with colleges. <a href="#invite">Invite us on WhatsApp</a> or write to <a href="mailto:gamkersofficial@gmail.com">gamkersofficial@gmail.com</a>.'],
+            ['How do I join the community?', 'Pick any platform in <a href="#about">Our story</a>. Discord and the WhatsApp group are the quickest way to hear about events first.']
           ] %}
           <details{{ ' open' if loop.first }}><summary><span class="x-mono">0{{ loop.index }}</span><span class="q">{{ f[0] }}</span><span class="pm" aria-hidden="true"></span></summary><p>{{ f[1]|safe }}</p></details>
           {% endfor %}
@@ -583,16 +632,14 @@
     <div class="x-secbody">
       <h2 class="x-rv">The future is<br><span>built together.</span></h2>
       <div class="x-join-foot x-rv">
-        <p>Whether you're taking your first step into cybersecurity, exploring new technology or sharing what you know — there's a place for you at Gamkers.</p>
+        <p>Whether you are typing your first command or building your own tools, there is a place for you at Gamkers. Come learn with your hands.</p>
         <div class="x-row-btns">
           <a class="x-btn x-btn-ink" href="{{ DISCORD }}" target="_blank" rel="noopener noreferrer">Join the Discord {{ ic('arrow') }}</a>
           <a class="x-btn x-btn-line-ink" href="#events">Find an event</a>
         </div>
       </div>
       <div class="x-socials" data-stagger>
-        <a href="https://www.instagram.com/gamkers/" target="_blank" rel="noopener noreferrer"><span><small>Instagram</small><b>@gamkers</b></span>{{ ic('instagram') }}</a>
-        <a href="https://www.youtube.com/@gamkeryt/featured" target="_blank" rel="noopener noreferrer"><span><small>YouTube</small><b>@gamkeryt</b></span>{{ ic('youtube') }}</a>
-        <a href="{{ DISCORD }}" target="_blank" rel="noopener noreferrer"><span><small>Discord</small><b>GAMKERS</b></span>{{ ic('discord') }}</a>
+        {% for s in socials %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer"><span><small>{{ s.name }}</small><b>{{ s.handle }}</b></span>{{ ic(s.key) }}</a>{% endfor %}
       </div>
     </div>
   </div>
@@ -605,19 +652,19 @@
     <div class="x-foot-cols">
       <div>
         <a class="x-brand" href="#home"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="" width="26" height="26">GAMKERS</a>
-        <p>Learn. Build. Share. Grow. A community-driven cybersecurity and technology ecosystem.</p>
+        <p>Learn. Build. Share. Grow. India's fastest growing cybersecurity community, focused on hardware and hands-on learning.</p>
       </div>
-      <div><h4>Explore</h4><a href="#about">About</a><a href="#what-we-do">What we do</a><a href="#hardware">Hardware security</a><a href="#events">Events</a><a href="#team">Team</a></div>
-      <div><h4>Products</h4><a href="{{ url_for('main.product_ghostchip') }}">GhostChip</a><a href="{{ url_for('main.product_phantom32') }}">Phantom32</a><a href="https://course.gamkers.in/" target="_blank" rel="noopener noreferrer">Bootcamp</a><a href="{{ url_for('certificates.verify_certificate') }}">Verify a certificate</a><a href="{{ url_for('team_profiles.lookup') }}">Verify a team ID</a></div>
+      <div><h4>Explore</h4><a href="#about">Our story</a><a href="#what-we-do">What we do</a><a href="#hardware">Hardware security</a><a href="#events">Events</a><a href="#programs">Courses</a><a href="#team">Team</a></div>
+      <div><h4>Products</h4><a href="{{ url_for('main.product_ghostchip') }}">GhostChip</a><a href="{{ url_for('main.product_phantom32') }}">Phantom32</a><a href="https://course.gamkers.in/" target="_blank" rel="noopener noreferrer">Bootcamp</a><a href="{{ url_for('certificates.verify_certificate') }}">Verify a certificate</a><a href="#arena" data-arena-open>Hack the site (CTF)</a><a href="#lab" data-lab-open>Hardware lab challenge</a><a href="{{ url_for('team_profiles.lookup') }}">Verify a team ID</a></div>
       <div><h4>Connect</h4>
-        <a href="https://www.instagram.com/gamkers/" target="_blank" rel="noopener noreferrer">{{ ic('instagram') }}Instagram</a>
-        <a href="https://www.youtube.com/@gamkeryt/featured" target="_blank" rel="noopener noreferrer">{{ ic('youtube') }}YouTube</a>
-        <a href="{{ DISCORD }}" target="_blank" rel="noopener noreferrer">{{ ic('discord') }}Discord</a>
-        <a href="mailto:gamkers@gmail.com">{{ ic('mail') }}gamkers@gmail.com</a>
+        {% for s in socials %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ ic(s.key) }}{{ s.name }}</a>{% endfor %}
+        <a href="{{ college_invite_url }}" target="_blank" rel="noopener noreferrer">{{ ic('building') }}Invite us to your college</a>
+        <a href="mailto:gamkersofficial@gmail.com">{{ ic('mail') }}gamkersofficial@gmail.com</a>
       </div>
     </div>
     <div class="x-foot-bottom x-mono"><span>© {{ current_year }} Gamkers · gamkers.in</span><a href="{{ url_for('auth.login') }}">Portal login →</a></div>
   </div>
 </footer>
+<script type="application/json" id="arena-data" data-js="{{ url_for('static', filename='js/arena.js') }}" data-css="{{ url_for('static', filename='css/arena.css') }}" data-lab-js="{{ url_for('static', filename='js/lab.js') }}" data-lab-css="{{ url_for('static', filename='css/lab.css') }}">{{ arena|tojson }}</script>
 </body>
 </html>

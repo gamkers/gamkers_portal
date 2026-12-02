@@ -141,7 +141,7 @@ button { font: inherit; color: inherit; }
 .x-hero { position: relative; padding: clamp(28px, 4vw, 48px) 0 0; overflow: hidden; }
 .x-hero-meta { display: flex; justify-content: space-between; color: var(--mute); }
 .x-hero-meta b { display: block; color: var(--paper); font-weight: 500; }
-.x-rail { position: absolute; left: var(--gut); top: 50%; z-index: 2; display: flex; flex-direction: column; border: 1px solid var(--line-2); background: var(--ink); transform: translateY(-50%); }
+.x-rail { position: absolute; left: var(--gut); top: clamp(104px, 9vw, 136px); z-index: 2; display: flex; flex-direction: column; border: 1px solid var(--line-2); background: var(--ink); }
 .x-rail a { display: grid; place-items: center; width: 40px; height: 40px; color: var(--mute); transition: color 0.2s, background 0.2s; }
 .x-rail a + a { border-top: 1px solid var(--line-2); }
 .x-rail a:hover { background: var(--acc); color: var(--on-acc); }
@@ -172,7 +172,7 @@ button { font: inherit; color: inherit; }
 .x-hex-line .x-hex-tag { left: auto; right: 27%; }
 
 .x-hero-foot { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(24px, 4vw, 64px); align-items: end; padding: clamp(28px, 4vw, 52px) 0 clamp(32px, 4vw, 48px); }
-.x-hero h1 { font-size: clamp(46px, 7.4vw, 112px); font-weight: 300; letter-spacing: -0.05em; line-height: 0.95; }
+.x-hero h1 { font-size: clamp(38px, 6.2vw, 96px); font-weight: 300; letter-spacing: -0.05em; line-height: 0.95; }
 .x-hero h1 span { color: var(--mute-2); }
 .x-hero-copy p { margin-bottom: 22px; color: var(--mute-2); font-size: 16px; line-height: 1.6; }
 .x-hero-copy p b { color: var(--paper); font-weight: 400; }
@@ -748,3 +748,110 @@ a.x-lead-card:hover { background: var(--ink-2); }
 .x-name-photo { display: inline-block; width: 1.05em; height: 1.05em; margin-right: 0.3em; border-radius: 50%; object-fit: cover; vertical-align: -0.12em; filter: grayscale(1); transition: filter 0.2s; }
 .x-names a:hover .x-name-photo, .x-names span:hover .x-name-photo { filter: none; }
 .x-lead-card:hover .x-lead-hex.has-photo { transform: scale(1.06); }
+
+/* ── Story & community (About) ──────────────────────────────── */
+.x-hero-kicker { display: block; margin-bottom: 18px; color: var(--acc); font-size: 12px; font-weight: 500; letter-spacing: 0.14em; line-height: 1; text-transform: uppercase; }
+.x-story { display: grid; gap: 14px; margin-top: 24px; max-width: 640px; }
+.x-story p { color: var(--mute); font-size: 16px; }
+.x-story b { color: var(--paper); font-weight: 500; }
+.x-comm { margin-top: clamp(44px, 6vw, 84px); padding-top: 28px; border-top: 1px solid var(--line); }
+.x-comm-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 22px; }
+.x-comm-head h3 { font-size: clamp(22px, 2.4vw, 32px); font-weight: 300; letter-spacing: -0.03em; }
+.x-comm-head p { color: var(--mute); font-size: 15px; }
+.x-comm-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.x-comm-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 20px 18px 18px; background: var(--ink); transition: background 0.25s; }
+.x-comm-card:hover { background: var(--ink-2); }
+.x-comm-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; color: var(--mute); }
+.x-comm-top .ic { width: 20px; height: 20px; color: var(--paper); transition: color 0.25s, transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.x-comm-card:hover .x-comm-top .ic { color: var(--acc); transform: scale(1.15) rotate(-6deg); }
+.x-comm-num { font-size: clamp(30px, 3vw, 42px); font-weight: 300; letter-spacing: -0.04em; line-height: 1; }
+.x-comm-num em { color: var(--acc); font-style: normal; }
+.x-comm-word { overflow-wrap: anywhere; font-size: clamp(20px, 1.9vw, 26px); line-height: 1.15; }
+.x-comm-label { color: var(--mute-2); font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.x-comm-card p { flex: 1; margin-top: 8px; color: var(--mute); font-size: 14px; }
+.x-comm-go { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--acc); font-size: 14px; font-weight: 500; }
+.x-comm-go .ic { width: 16px; height: 16px; transition: transform 0.25s; }
+.x-comm-card:hover .x-comm-go .ic { transform: translateX(4px); }
+.x-socials { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .x-comm-grid, .x-socials { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .x-comm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .x-socials { grid-template-columns: 1fr; } }
+@media (max-width: 400px) { .x-comm-grid { grid-template-columns: 1fr; } }
+.x-about-photo img { object-position: 50% 52%; }
+.x-about-photo .x-bw { overflow: hidden; }
+
+/* ── Team: lead photos + scrolling member strip ─────────────── */
+.x-lead-card { align-items: center; }
+.x-lead-hex.has-photo { width: 112px; }
+.x-lead-card:hover .x-lead-hex.has-photo { transform: scale(1.05); background: var(--line-2); }
+.x-lead-hex.has-photo img { filter: grayscale(1); transition: filter 0.4s; }
+.x-lead-card:hover .x-lead-hex.has-photo img { filter: none; }
+.x-ticker-team { margin-top: 28px; }
+.x-ticker-team .x-ticker-track { animation-duration: 46s; }
+.x-ticker-team .x-ticker-set { gap: 0; }
+.x-member { display: flex; align-items: center; gap: 14px; padding: 18px 28px 18px 0; margin-left: 28px; color: inherit; white-space: nowrap; }
+.x-member-ph { display: grid; place-items: center; flex: none; width: 64px; aspect-ratio: 1.16 / 1; overflow: hidden; background: var(--line-2); color: var(--paper); font-size: 17px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); transition: background 0.3s, color 0.3s; }
+.x-member-ph { position: relative; }
+.x-member-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); transition: filter 0.4s; }
+.x-member:hover .x-member-ph img { filter: none; }
+.x-member:hover .x-member-ph { background: var(--acc); color: var(--on-acc); }
+.x-member-tx { display: grid; gap: 2px; }
+.x-member-tx b { font-size: 17px; font-weight: 400; letter-spacing: -0.02em; }
+.x-member-tx small { color: var(--mute); font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+.x-member:hover b { color: var(--acc-2); }
+@media (max-width: 640px) { .x-lead-hex.has-photo { width: 92px; } .x-member-ph { width: 52px; } }
+.x-ticker-team .x-ticker-set span { padding: 0; color: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; }
+.x-ticker-team .x-ticker-set .x-member-ph { color: var(--paper); font-size: 17px; letter-spacing: -0.02em; }
+.x-ticker-team .x-member:hover .x-member-ph { color: var(--on-acc); }
+
+/* ── Invite us to your college ──────────────────────────────── */
+.x-invite { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 22px 28px; margin-top: 28px; padding: clamp(22px, 3vw, 32px); border: 1px solid var(--line-2); background: linear-gradient(110deg, rgba(34, 197, 94, 0.09), transparent 55%), var(--ink-2); }
+.x-invite-ic { display: grid; place-items: center; width: 64px; aspect-ratio: 1.16 / 1; background: var(--acc); color: var(--on-acc); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.x-invite-ic .ic { width: 26px; height: 26px; }
+.x-invite .x-mono { color: var(--acc); }
+.x-invite h3 { margin: 6px 0 4px; font-size: clamp(22px, 2.4vw, 30px); font-weight: 300; letter-spacing: -0.03em; }
+.x-invite p { color: var(--mute); font-size: 15px; max-width: 560px; }
+.x-invite .x-btn { white-space: nowrap; }
+@media (max-width: 760px) { .x-invite { grid-template-columns: 1fr; } .x-invite .x-btn { justify-self: start; white-space: normal; } }
+
+/* ── Section with a photo background (How you grow) ─────────── */
+.x-sec-photo { overflow: hidden; isolation: isolate; }
+.x-sec-bg { position: absolute; inset: 0; z-index: -1; }
+.x-sec-bg img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 48%; filter: grayscale(1) contrast(1.05); opacity: 0.55; }
+.x-sec-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10, 11, 10, 0.94) 0%, rgba(10, 11, 10, 0.7) 45%, rgba(10, 11, 10, 0.86) 100%), linear-gradient(180deg, var(--ink) 0%, transparent 18%, transparent 82%, var(--ink) 100%); }
+@media (max-width: 960px) { .x-sec-bg::after { background: linear-gradient(180deg, var(--ink) 0%, rgba(10, 11, 10, 0.78) 20%, rgba(10, 11, 10, 0.88) 100%); } }
+
+/* ── CTF hexagon opens the Arena terminal ───────────────────── */
+.x-arena-open { position: absolute; inset: 0; z-index: 3; padding: 0; border: 0; background: transparent; cursor: pointer; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.x-arena-open:focus-visible { outline: none; background: rgba(34, 197, 94, 0.12); }
+.x-hexw-3:hover .x-hex-line polygon:first-child { stroke: var(--acc); }
+.x-hexw-3 .x-ctf-cap { color: var(--acc-2); }
+.x-hexw-1:hover .x-hex-pale { box-shadow: inset 0 0 0 3px var(--acc); }
+.x-hexw-1 .x-hex-text { color: #136b38; }
+
+/* ── Hero "Join" gate: one flag to get in ───────────────────── */
+.x-gate { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 16px; background: rgba(4, 5, 4, 0.82); animation: x-gate-in 0.2s ease; }
+@keyframes x-gate-in { from { opacity: 0; } }
+.x-gate-panel { width: min(440px, 100%); padding: 26px 24px; border: 1px solid #ff6b6b; border-radius: 4px; background: #0d0f0d; box-shadow: 0 0 40px rgba(255, 107, 107, 0.15); font-family: var(--mono); }
+.x-gate.is-granted .x-gate-panel { border-color: var(--acc); box-shadow: 0 0 40px rgba(34, 197, 94, 0.2); }
+.x-gate-tag { color: #ff6b6b; font-size: 12px; letter-spacing: 0.12em; }
+.x-gate.is-granted .x-gate-tag { color: var(--acc); }
+.x-gate h2 { margin: 8px 0 10px; font-family: var(--sans); font-size: 30px; font-weight: 300; letter-spacing: -0.03em; }
+.x-gate p { color: var(--mute); font-size: 14px; line-height: 1.6; }
+.x-gate .x-gate-hint { margin: 14px 0 18px; padding: 10px 12px; border-left: 2px solid var(--acc); color: var(--acc-2); background: rgba(34, 197, 94, 0.06); }
+.x-gate.is-granted p { margin-bottom: 18px; }
+.x-hexw-1.x-hunt .x-hex, .x-hexw-3.x-hunt .x-hex { animation: x-hunt 0.9s ease 3; }
+@keyframes x-hunt { 50% { filter: drop-shadow(0 0 18px rgba(34, 197, 94, 0.9)) brightness(1.15); } }
+@media (prefers-reduced-motion: reduce) { .x-gate, .x-hexw-1.x-hunt .x-hex, .x-hexw-3.x-hunt .x-hex { animation: none; } }
+
+/* First-unlock message, shown once on top of the Arena or Lab */
+.x-unlock { position: fixed; left: 50%; bottom: 20px; z-index: 1100; width: min(480px, calc(100% - 24px)); padding: 16px 18px; border: 1px solid var(--acc); border-radius: 4px; background: #0d0f0d; box-shadow: 0 0 40px rgba(34, 197, 94, 0.25), 0 20px 40px rgba(0, 0, 0, 0.6); font-family: var(--mono); transform: translate(-50%, 140%); transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.x-unlock.is-in { transform: translate(-50%, 0); }
+.x-unlock-tag { display: block; margin-bottom: 6px; color: var(--acc); font-size: 11px; letter-spacing: 0.14em; }
+.x-unlock b { display: block; color: var(--paper); font-family: var(--sans); font-size: 17px; font-weight: 400; line-height: 1.35; }
+.x-unlock p { margin-top: 6px; color: var(--mute); font-size: 13px; }
+.x-unlock-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.x-unlock-go { padding: 8px 14px; border-radius: 2px; background: var(--acc); color: var(--on-acc); font-size: 13px; font-weight: 700; }
+.x-unlock-go:hover { background: var(--acc-2); }
+.x-unlock-close { padding: 8px 14px; border: 1px solid #3a413a; border-radius: 2px; background: transparent; color: var(--paper); font: inherit; font-size: 13px; cursor: pointer; }
+.x-unlock-close:hover { border-color: var(--acc); color: var(--acc); }
+@media (prefers-reduced-motion: reduce) { .x-unlock { transition: none; } }

@@ -16,6 +16,7 @@ def app(tmp_path):
     app = create_app(
         {
             "TESTING": True,
+            "LANDING_LEADER_TEAM_IDS": (),  # leads come only from the tick box unless a test pins IDs
             "SECRET_KEY": "test-key-not-for-production",
             "APPLICATION_BASE_URL": "https://forms.example",
             "SQLALCHEMY_DATABASE_URI": "sqlite://",

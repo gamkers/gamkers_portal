@@ -57,6 +57,8 @@ class Config:
     INITIAL_ADMIN_NAME = os.getenv("INITIAL_ADMIN_NAME")
     INITIAL_ADMIN_EMAIL = os.getenv("INITIAL_ADMIN_EMAIL")
     INITIAL_ADMIN_PASSWORD = os.getenv("INITIAL_ADMIN_PASSWORD")
+    # Team IDs always shown as leads on the landing page, in this order.
+    LANDING_LEADER_TEAM_IDS = ("GMK-0001", "GMK-0002", "GMK-0034")
 
 
 class DevelopmentConfig(Config):
