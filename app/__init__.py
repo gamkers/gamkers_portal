@@ -140,6 +140,14 @@ def create_app(test_config=None):
     from app.ctf.routes import ctf
 
     app.register_blueprint(ctf)
+
+    from app.projects.routes import projects
+
+    app.register_blueprint(projects)
+
+    from app.roadmaps.routes import roadmaps
+
+    app.register_blueprint(roadmaps)
     app.register_error_handler(404, not_found_page)
 
     @app.url_defaults
@@ -253,6 +261,7 @@ def create_app(test_config=None):
         response.headers.setdefault(
             "Content-Security-Policy",
             f"default-src 'self'; style-src {style_src}; script-src 'self'; "
+            "connect-src 'self' https://raw.githubusercontent.com; "
             "img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; "
             "base-uri 'self'; object-src 'none'",
         )

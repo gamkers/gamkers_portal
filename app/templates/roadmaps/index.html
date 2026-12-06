@@ -1,0 +1,57 @@
+{% macro ic(name, cls='') -%}<svg class="ic {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{%- endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0a">
+  <meta name="description" content="Cybersecurity career roadmaps for freshers — pick a role and follow a clear, phased path from zero to hired, with GAMKERS.">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <title>Cybersecurity Roadmaps · GAMKERS</title>
+  <link rel="preload" as="font" type="font/woff2" href="{{ url_for('static', filename='fonts/inter-latin.woff2') }}" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/projects.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/roadmaps.css') }}">
+  <script src="{{ url_for('static', filename='js/projects.js') }}" defer></script>
+</head>
+<body class="pjb">
+{% include 'community/_icons.html' %}
+
+<header class="pj-nav">
+  <div class="pj-wrap pj-nav-in">
+    <a class="pj-brand" href="{{ url_for('main.home') }}"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="">GAMKERS</a>
+    <nav class="pj-nav-links" aria-label="Sections">
+      <a href="{{ url_for('main.home') }}#hardware">Hardware</a>
+      <a href="{{ url_for('projects.index') }}">Projects</a>
+      <a class="is-here" href="{{ url_for('roadmaps.index') }}">Roadmaps</a>
+      <a href="{{ url_for('main.home') }}#products">Products</a>
+    </nav>
+    <div class="pj-nav-cta"><a class="pj-btn pj-btn-sm pj-btn-acc" href="https://discord.gg/9MWjDM3cTy" target="_blank" rel="noopener noreferrer">Join community</a></div>
+  </div>
+</header>
+
+<main class="pj-wrap">
+  <section class="pj-list-head">
+    <p class="pj-eyebrow pj-rv">{{ ic('target', 'ic-sm') }} Start your career</p>
+    <h1 class="pj-rv">Cybersecurity Roadmaps</h1>
+    <p class="pj-lead pj-rv">New to cyber and not sure where to start? Pick a role and follow a clear, phased path — foundations, real skills, hands-on practice, certifications and getting hired. Built for freshers.</p>
+  </section>
+
+  <div class="rm-grid">
+    {% for r in roles %}
+    <a class="rm-card pj-rv" href="{{ url_for('roadmaps.detail', slug=r.slug) }}">
+      <span class="rm-card-hex">{{ ic(r.icon) }}</span>
+      <h2>{{ r.title }}</h2>
+      <p>{{ r.tagline }}</p>
+      <div class="rm-card-meta">
+        <span class="rm-pill">{{ r.level }}</span>
+        <span class="rm-pill">{{ r.time }}</span>
+      </div>
+      <span class="rm-card-go">View roadmap {{ ic('arrow', 'ic-sm') }}</span>
+    </a>
+    {% endfor %}
+  </div>
+
+  <p class="rm-note">Not sure which fits you? Ask in the <a href="https://discord.gg/9MWjDM3cTy" target="_blank" rel="noopener noreferrer">GAMKERS Discord</a> — we'll help you pick.</p>
+</main>
+</body>
+</html>

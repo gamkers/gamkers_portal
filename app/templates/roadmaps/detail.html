@@ -1,0 +1,93 @@
+{% macro ic(name, cls='') -%}<svg class="ic {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{%- endmacro %}
+{% set tl = r.tie_in.link %}
+{% if tl.startswith('http') or tl.startswith('/') %}{% set tie_href = tl %}{% else %}{% set tie_href = url_for('main.home') ~ tl %}{% endif %}
+{% set tie_external = tl.startswith('http') %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0a">
+  <meta name="description" content="{{ r.title }} roadmap for freshers: {{ r.tagline }}">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <title>{{ r.title }} Roadmap · GAMKERS</title>
+  <link rel="preload" as="font" type="font/woff2" href="{{ url_for('static', filename='fonts/inter-latin.woff2') }}" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/projects.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/roadmaps.css') }}">
+  <script src="{{ url_for('static', filename='js/projects.js') }}" defer></script>
+</head>
+<body class="pjb">
+{% include 'community/_icons.html' %}
+
+<header class="pj-nav">
+  <div class="pj-wrap pj-nav-in">
+    <a class="pj-brand" href="{{ url_for('main.home') }}"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="">GAMKERS</a>
+    <nav class="pj-nav-links" aria-label="Sections">
+      <a href="{{ url_for('main.home') }}#hardware">Hardware</a>
+      <a href="{{ url_for('projects.index') }}">Projects</a>
+      <a class="is-here" href="{{ url_for('roadmaps.index') }}">Roadmaps</a>
+      <a href="{{ url_for('main.home') }}#products">Products</a>
+    </nav>
+    <div class="pj-nav-cta"><a class="pj-btn pj-btn-sm pj-btn-acc" href="https://discord.gg/9MWjDM3cTy" target="_blank" rel="noopener noreferrer">Join community</a></div>
+  </div>
+</header>
+
+<main>
+<section class="pj-hero">
+  <svg class="pj-hero-hex" viewBox="0 0 116 100" aria-hidden="true"><polygon points="29,0.6 87,0.6 115.4,50 87,99.4 29,99.4 0.6,50"/></svg>
+  <div class="pj-wrap">
+    <p class="pj-crumb"><a href="{{ url_for('roadmaps.index') }}">Roadmaps</a> / {{ r.title }}</p>
+    <p class="pj-eyebrow pj-rv">{{ ic(r.icon, 'ic-sm') }} Fresher roadmap</p>
+    <h1 class="pj-rv">{{ r.title }}</h1>
+    <p class="pj-lead pj-rv">{{ r.overview }}</p>
+    <div class="pj-meta pj-rv">
+      <span class="pj-chip">{{ ic('bulb', 'ic-sm') }} <b>{{ r.level }}</b></span>
+      <span class="pj-chip">{{ ic('clock', 'ic-sm') }} {{ r.time }}</span>
+    </div>
+  </div>
+</section>
+
+<section class="pj-wrap rm-main">
+  <div class="rm-timeline">
+    {% for ph in r.phases %}
+    <div class="rm-phase pj-rv{{ ' is-first' if loop.first }}{{ ' is-last' if loop.last }}">
+      <div class="rm-node">{{ loop.index }}</div>
+      <div class="rm-pcontent">
+        <div class="rm-phead">
+          <span class="rm-pphase">Phase {{ loop.index }}{% if loop.first %} · start here{% elif loop.last %} · the finish line{% endif %}</span>
+          {% if ph.time %}<span class="rm-ptime">{{ ic('clock', 'ic-sm') }}{{ ph.time }}</span>{% endif %}
+        </div>
+        <h3>{{ ph.title }}</h3>
+        <ul class="rm-items">
+          {% for item in ph['items'] %}<li>{{ item }}</li>{% endfor %}
+        </ul>
+        {% if ph.tip %}<p class="rm-tip">{{ ic('bulb', 'ic-sm') }}<span><b>Free resource:</b> {{ ph.tip }}</span></p>{% endif %}
+        {% if ph.goal %}<p class="rm-goal">{{ ic('check', 'ic-sm') }}<span><b>Milestone:</b> {{ ph.goal }}</span></p>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="rm-certs pj-rv">
+    <h3>Certifications to aim for</h3>
+    <p>Entry-level first; the advanced ones are goals, not day-one requirements. Skills and projects beat certs for your first job.</p>
+    <div class="rm-cert-list">
+      {% for c in r.certs %}
+      <div class="rm-cert">{{ ic('check', 'ic-sm') }}<span><b>{{ c.name }}</b><small>{{ c.note }}</small></span></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="rm-cta pj-rv">
+    <p>{{ r.tie_in.text }}
+      {% if tie_external %}<a class="rm-cta-inline" href="{{ tie_href }}" target="_blank" rel="noopener noreferrer">{{ r.tie_in.link_text }}</a>{% else %}<a class="rm-cta-inline" href="{{ tie_href }}">{{ r.tie_in.link_text }}</a>{% endif %},
+      and join the community to learn with others.</p>
+    <div class="rm-cta-btns">
+      <a class="pj-btn pj-btn-acc" href="https://discord.gg/9MWjDM3cTy" target="_blank" rel="noopener noreferrer">Join the Discord</a>
+      <a class="pj-btn pj-btn-line" href="{{ url_for('roadmaps.index') }}">← All roadmaps</a>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

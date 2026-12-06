@@ -1,0 +1,196 @@
+{% macro ic(name, cls='') -%}<svg class="ic {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{%- endmacro %}
+{% macro xbtn() -%}<button class="pj-close" type="button" data-modal-close aria-label="Close"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>{%- endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0a">
+  <meta name="description" content="{{ p.tagline }}">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <title>{{ p.title }} · DIY · GAMKERS</title>
+  <link rel="preload" as="font" type="font/woff2" href="{{ url_for('static', filename='fonts/inter-latin.woff2') }}" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/projects.css') }}">
+  <script src="{{ url_for('static', filename='js/projects.js') }}" defer></script>
+  {% if p.flasher_type == 'esp8266' %}<script type="module" src="{{ url_for('static', filename='js/flasher.js') }}"></script>{% endif %}
+</head>
+<body class="pjb">
+{% include 'community/_icons.html' %}
+
+<header class="pj-nav">
+  <div class="pj-wrap pj-nav-in">
+    <a class="pj-brand" href="{{ url_for('main.home') }}"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="">GAMKERS</a>
+    <nav class="pj-nav-links" aria-label="Sections">
+      <a href="{{ url_for('main.home') }}#hardware">Hardware</a>
+      <a class="is-here" href="{{ url_for('projects.index') }}">Projects</a>
+      <a href="{{ url_for('roadmaps.index') }}">Roadmaps</a>
+      <a href="{{ url_for('main.home') }}#products">Products</a>
+      <a href="{{ url_for('main.home') }}#events">Events</a>
+    </nav>
+    <div class="pj-nav-cta"><a class="pj-btn pj-btn-sm pj-btn-acc" href="https://discord.gg/9MWjDM3cTy" target="_blank" rel="noopener noreferrer">Join community</a></div>
+  </div>
+</header>
+
+<main>
+<section class="pj-hero">
+  <svg class="pj-hero-hex" viewBox="0 0 116 100" aria-hidden="true"><polygon points="29,0.6 87,0.6 115.4,50 87,99.4 29,99.4 0.6,50"/></svg>
+  <div class="pj-wrap">
+    <p class="pj-crumb"><a href="{{ url_for('projects.index') }}">Projects</a> / {{ p.title }}</p>
+    <p class="pj-eyebrow pj-rv">{{ ic('router', 'ic-sm') }} {{ p.eyebrow }}</p>
+    <h1 class="pj-rv">{{ p.hero.pre }} <b>{{ p.hero.accent }}</b><br>{{ p.hero.post }}</h1>
+    <p class="pj-lead pj-rv">{{ p.summary }}</p>
+    <div class="pj-meta pj-rv">
+      <span class="pj-chip">{{ ic('bulb', 'ic-sm') }} <b>{{ p.level }}</b></span>
+      <span class="pj-chip">{{ ic('clock', 'ic-sm') }} {{ p.time }}</span>
+      <span class="pj-chip">{{ ic('bag', 'ic-sm') }} {{ p.cost }}</span>
+      <a class="pj-chip" href="{{ p.repo }}" target="_blank" rel="noopener noreferrer">{{ ic('github', 'ic-sm') }} Source</a>
+    </div>
+    <div class="pj-warn pj-rv">{{ ic('shield', 'ic-sm') }}<span><b>Use it legally.</b> {{ p.warning }}</span></div>
+
+    <div class="pj-actions">
+      <button class="pj-action pj-rv" type="button" data-modal-open="m-parts">
+        <span class="pj-action-n">01</span>
+        <span class="pj-action-hex">{{ ic('layers') }}</span>
+        <h3>What you need</h3>
+        <p>The parts to buy, with a link for each. No soldering.</p>
+        <span class="pj-action-go">Open parts list {{ ic('arrow', 'ic-sm') }}</span>
+      </button>
+      <button class="pj-action pj-rv" type="button" data-modal-open="m-wiring">
+        <span class="pj-action-n">02</span>
+        <span class="pj-action-hex">{{ ic('share') }}</span>
+        <h3>Wire it up</h3>
+        <p>A clear connection diagram and the exact pin-to-pin table.</p>
+        <span class="pj-action-go">Open wiring {{ ic('arrow', 'ic-sm') }}</span>
+      </button>
+      <button class="pj-action pj-rv" type="button" data-modal-open="m-flash">
+        <span class="pj-action-n">03</span>
+        <span class="pj-action-hex">{{ ic('terminal') }}</span>
+        <h3>Flash firmware</h3>
+        <p>Flash the board over USB, straight from your browser.</p>
+        <span class="pj-action-go">Open flasher {{ ic('arrow', 'ic-sm') }}</span>
+      </button>
+    </div>
+
+    <div class="pj-foot">
+      <a class="pj-btn pj-btn-line pj-btn-sm" href="{{ url_for('projects.index') }}">← All projects</a>
+      <span>Built by <a href="{{ p.repo }}" target="_blank" rel="noopener noreferrer">GAMKERS</a> · for learning and authorized testing only.</span>
+    </div>
+  </div>
+</section>
+</main>
+
+{# ── Modal 01: components ── #}
+<div class="pj-modal" id="m-parts" role="dialog" aria-modal="true" aria-labelledby="m-parts-t">
+  <div class="pj-modal-panel">
+    <div class="pj-modal-head">
+      <div><p class="pj-eyebrow">{{ ic('layers', 'ic-sm') }} Step 01</p><h2 id="m-parts-t">What you need</h2><p>Everything plugs into the breadboard, no soldering.</p></div>
+      {{ xbtn() }}
+    </div>
+    <div class="pj-modal-body">
+      <div class="pj-parts">
+        {% for c in p.components %}
+        <article class="pj-part">
+          <div class="pj-part-top"><h3>{{ c.name }}</h3><span class="pj-part-qty">{{ c.qty }}</span></div>
+          <p>{{ c.role }}</p>
+          {% if c.url %}<a class="pj-buy" href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ ic('bag', 'ic-sm') }} Buy part</a>{% endif %}
+        </article>
+        {% endfor %}
+      </div>
+      <p class="pj-parts-note">Use a USB <b>data</b> cable (not charge-only) so the board can be flashed. A CH340/USB-UART driver may be needed the first time.</p>
+    </div>
+  </div>
+</div>
+
+{# ── Modal 02: wiring ── #}
+<div class="pj-modal" id="m-wiring" role="dialog" aria-modal="true" aria-labelledby="m-wiring-t">
+  <div class="pj-modal-panel">
+    <div class="pj-modal-head">
+      <div><p class="pj-eyebrow">{{ ic('share', 'ic-sm') }} Step 02</p><h2 id="m-wiring-t">Wire it up</h2><p>Match the diagram. Buttons use the board's internal pull-ups, so no resistors are needed.</p></div>
+      {{ xbtn() }}
+    </div>
+    <div class="pj-modal-body">
+      <div class="pj-wire">
+        <div class="pj-diagram">
+          {% include 'projects/_diagram_' + p.diagram + '.html' %}
+        </div>
+        <div class="pj-pintable">
+          <table>
+            <thead><tr><th>Connect</th><th>{{ p.board_label }}</th><th>Signal</th></tr></thead>
+            <tbody>
+              {% for w in p.wiring %}
+              <tr class="{{ w.group }}"><td>{{ w.part }}</td><td class="pj-pin">{{ w.pin }}</td><td class="pj-gpio">{{ w.gpio }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="pj-wire-note">{{ p.wire_note|safe }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Modal 03: flasher ── #}
+<div class="pj-modal" id="m-flash" role="dialog" aria-modal="true" aria-labelledby="m-flash-t">
+  <div class="pj-modal-panel">
+    <div class="pj-modal-head">
+      <div><p class="pj-eyebrow">{{ ic('terminal', 'ic-sm') }} Step 03</p><h2 id="m-flash-t">Flash the firmware</h2><p>Plug the board in with a USB data cable and flash it over USB. Chrome or Edge on a computer.</p></div>
+      {{ xbtn() }}
+    </div>
+    <div class="pj-modal-body">
+      {% if p.flasher_type == 'esp8266' %}
+      <div class="fl" id="fl">
+        <div class="fl-controls">
+          <label class="fl-field">Baud
+            <select id="fl-baud">
+              <option value="115200">115200</option>
+              <option value="230400" selected>230400</option>
+              <option value="460800">460800</option>
+              <option value="921600">921600</option>
+            </select>
+          </label>
+          <button class="pj-btn pj-btn-line pj-btn-sm" type="button" id="fl-connect">{{ ic('link', 'ic-sm') }} Connect board</button>
+          <button class="pj-btn pj-btn-line pj-btn-sm" type="button" id="fl-disconnect" hidden>Disconnect</button>
+          <span class="spacer"></span>
+          <button class="pj-btn pj-btn-acc pj-btn-sm" type="button" id="fl-flash" disabled>{{ ic('download', 'ic-sm') }} Flash firmware</button>
+        </div>
+        <div class="fl-fw" id="fl-fw"></div>
+        <div class="fl-term-wrap">
+          <div class="fl-term-bar"><i></i><i></i><i></i><span>gamkers@flasher — esptool over Web Serial</span></div>
+          <div class="fl-term" id="fl-term" aria-live="polite"></div>
+        </div>
+        <div class="fl-progress" id="fl-progress" hidden>
+          <div class="fl-bar"><div class="fl-bar-fill" id="fl-bar-fill"></div></div>
+          <span class="fl-bar-pct" id="fl-bar-pct">0%</span>
+        </div>
+        <div>
+          <p class="fl-note">{{ ic('bulb', 'ic-sm') }} Flashing runs entirely in your browser over USB — nothing is uploaded anywhere. If your browser can't do it (phone, Firefox, Safari), download the firmware and use the <a href="{{ p.web_flasher }}" target="_blank" rel="noopener noreferrer">one-click flasher</a>, or esptool at offset <code>{{ p.flash_offset }}</code>.</p>
+          <div class="fl-dl">
+            {% for f in p.firmwares %}
+            <a class="pj-btn pj-btn-line pj-btn-sm" href="{{ f.url }}" target="_blank" rel="noopener noreferrer">{{ ic('download', 'ic-sm') }} {{ f.team }} .bin</a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="fl fl-external">
+        <ol class="pj-steps">
+          {% for s in p.flash_steps %}<li>{{ s|safe }}</li>{% endfor %}
+        </ol>
+        <div class="fl-actions">
+          <a class="pj-btn pj-btn-acc" href="{{ p.web_flasher }}" target="_blank" rel="noopener noreferrer">{{ ic('terminal', 'ic-sm') }} Open the {{ p.title }} flasher</a>
+          {% for f in p.firmwares %}
+          <a class="pj-btn pj-btn-line" href="{{ f.url }}" target="_blank" rel="noopener noreferrer">{{ ic('download', 'ic-sm') }} Download {{ f.file }}</a>
+          {% endfor %}
+        </div>
+        <p class="fl-note">{{ ic('bulb', 'ic-sm') }} This board (Realtek RTL8720DN) uses its own browser flasher, which writes the boot loaders and the app image for you. It opens in a new tab and runs entirely in your browser (Chrome, Edge or Opera on a computer). Full details and source are in the <a href="{{ p.repo }}" target="_blank" rel="noopener noreferrer">repo</a>.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if p.flasher_type == 'esp8266' %}
+<script type="application/json" id="pj-flasher-data">{{ flasher | tojson }}</script>
+{% endif %}
+</body>
+</html>

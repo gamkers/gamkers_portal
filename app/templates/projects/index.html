@@ -1,0 +1,58 @@
+{% macro ic(name, cls='') -%}<svg class="ic {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{%- endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0a">
+  <meta name="description" content="GAMKERS DIY projects — build your own hardware. Parts, wiring diagrams and a real browser firmware flasher.">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <title>DIY Projects · GAMKERS</title>
+  <link rel="preload" as="font" type="font/woff2" href="{{ url_for('static', filename='fonts/inter-latin.woff2') }}" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/projects.css') }}">
+  <script src="{{ url_for('static', filename='js/projects.js') }}" defer></script>
+</head>
+<body class="pjb">
+{% include 'community/_icons.html' %}
+
+<header class="pj-nav">
+  <div class="pj-wrap pj-nav-in">
+    <a class="pj-brand" href="{{ url_for('main.home') }}"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="">GAMKERS</a>
+    <nav class="pj-nav-links" aria-label="Sections">
+      <a href="{{ url_for('main.home') }}#hardware">Hardware</a>
+      <a class="is-here" href="{{ url_for('projects.index') }}">Projects</a>
+      <a href="{{ url_for('roadmaps.index') }}">Roadmaps</a>
+      <a href="{{ url_for('main.home') }}#products">Products</a>
+      <a href="{{ url_for('main.home') }}#events">Events</a>
+    </nav>
+    <div class="pj-nav-cta"><a class="pj-btn pj-btn-sm pj-btn-acc" href="https://discord.gg/9MWjDM3cTy" target="_blank" rel="noopener noreferrer">Join community</a></div>
+  </div>
+</header>
+
+<main class="pj-wrap">
+  <section class="pj-list-head">
+    <p class="pj-eyebrow pj-rv">{{ ic('cpu', 'ic-sm') }} Build it yourself</p>
+    <h1 class="pj-rv">DIY Projects</h1>
+    <p class="pj-lead pj-rv">Hardware you can build at home with cheap, off-the-shelf parts. Each project lists exactly what to buy, shows how to wire it, and flashes the firmware over USB, right in your browser.</p>
+  </section>
+
+  <div class="pj-grid">
+    {% for p in projects %}
+    <a class="pj-card pj-rv" href="{{ url_for('projects.detail', slug=p.slug) }}">
+      <div class="pj-card-art">{{ ic('router') }}</div>
+      <h2>{{ p.title }}</h2>
+      <p>{{ p.tagline }}</p>
+      <div class="pj-tags">
+        <span class="pj-tag">{{ p.level }}</span>
+        <span class="pj-tag">{{ p.time }}</span>
+        {% for t in p.tags[:2] %}<span class="pj-tag">{{ t }}</span>{% endfor %}
+      </div>
+      <span class="pj-card-go">Open project {{ ic('arrow', 'ic-sm') }}</span>
+    </a>
+    {% endfor %}
+  </div>
+
+  <p class="pj-soon">More builds coming soon. Got an idea? Tell us on <a href="https://discord.gg/9MWjDM3cTy" target="_blank" rel="noopener noreferrer">Discord</a>.</p>
+</main>
+</body>
+</html>

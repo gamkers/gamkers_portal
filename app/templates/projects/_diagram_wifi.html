@@ -1,0 +1,62 @@
+{# Wiring diagram for the WiFi Pentesting Device (NodeMCU ESP8266 + OLED + 3 buttons). #}
+<svg viewBox="0 0 760 480" role="img" aria-label="Wiring diagram: NodeMCU ESP8266 connected to an OLED display and three push buttons, all grounds joined to a common ground rail">
+  <!-- GND rail -->
+  <line class="d-gndrail" x1="90" y1="440" x2="700" y2="440"/>
+  <text class="d-silk sm" x="90" y="462">GND rail — every black wire joins here</text>
+
+  <!-- signal + power wires -->
+  <path class="d-w vcc" d="M300 120 C400 100 430 80 500 80"/>
+  <path class="d-w sda" d="M300 184 C420 184 430 128 500 128"/>
+  <path class="d-w scl" d="M300 214 C440 214 450 152 500 152"/>
+  <path class="d-w b1" d="M300 244 C420 244 470 247 520 247"/>
+  <path class="d-w b2" d="M300 274 C430 274 480 297 520 297"/>
+  <path class="d-w b3" d="M300 304 C440 304 490 347 520 347"/>
+
+  <!-- GND wires to the rail -->
+  <path class="d-w gnd" d="M300 152 L336 152 L336 440"/>
+  <path class="d-w gnd" d="M500 104 L470 104 L470 440"/>
+  <path class="d-w gnd" d="M560 247 L600 247 L600 440"/>
+  <path class="d-w gnd" d="M560 297 L616 297 L616 440"/>
+  <path class="d-w gnd" d="M560 347 L632 347 L632 440"/>
+  <!-- junction dots where grounds meet the rail -->
+  {% for x in [336, 470, 600, 616, 632] %}<circle class="d-node" cx="{{ x }}" cy="440" r="4.5"/>{% endfor %}
+
+  <!-- NodeMCU board -->
+  <rect class="d-usb" x="36" y="198" width="26" height="44" rx="3"/>
+  <rect class="d-board" x="62" y="90" width="238" height="250" rx="12"/>
+  <rect class="d-chip" x="150" y="140" width="92" height="70" rx="4"/>
+  <text class="d-silk" x="196" y="180" text-anchor="middle">ESP-12E</text>
+  <text class="d-silk" x="80" y="116">NodeMCU ESP8266</text>
+  <text class="d-silk sm" x="80" y="300">D4 · GPIO2 · built-in LED</text>
+  {% set pins = [['3V3',120],['GND',152],['D1',184],['D2',214],['D5',244],['D6',274],['D7',304]] %}
+  {% for label, y in pins %}
+  <circle class="d-pad" cx="300" cy="{{ y }}" r="6"/>
+  <text class="d-silk sm" x="292" y="{{ y + 3 }}" text-anchor="end">{{ label }}</text>
+  {% endfor %}
+
+  <!-- OLED -->
+  <rect class="d-oled-body" x="500" y="56" width="180" height="120" rx="8"/>
+  <rect class="d-oled-glass" x="520" y="84" width="140" height="74" rx="3"/>
+  <text class="d-silk sm" x="590" y="74" text-anchor="middle">OLED 0.96" SSD1306</text>
+  {% set opins = [['VCC',80],['GND',104],['SDA',128],['SCL',152]] %}
+  {% for label, y in opins %}
+  <circle class="d-pad" cx="500" cy="{{ y }}" r="5"/>
+  <text class="d-silk sm" x="510" y="{{ y + 3 }}">{{ label }}</text>
+  {% endfor %}
+
+  <!-- buttons -->
+  {% set btns = [['UP',230],['OK',280],['DOWN',330]] %}
+  {% for label, y in btns %}
+  <rect class="d-btn" x="520" y="{{ y }}" width="40" height="34" rx="4"/>
+  <circle class="d-btn-cap" cx="540" cy="{{ y + 17 }}" r="9"/>
+  <text class="d-silk sm" x="540" y="{{ y + 52 }}" text-anchor="middle">{{ label }}</text>
+  {% endfor %}
+
+  <!-- legend -->
+  <g transform="translate(90 20)">
+    <line class="d-w vcc" x1="0" y1="0" x2="20" y2="0"/><text class="d-silk sm" x="24" y="3">3V3</text>
+    <line class="d-w gnd" x1="64" y1="0" x2="84" y2="0"/><text class="d-silk sm" x="88" y="3">GND</text>
+    <line class="d-w sda" x1="134" y1="0" x2="154" y2="0"/><text class="d-silk sm" x="158" y="3">SDA/SCL</text>
+    <line class="d-w b1" x1="236" y1="0" x2="256" y2="0"/><text class="d-silk sm" x="260" y="3">Buttons</text>
+  </g>
+</svg>

@@ -1,0 +1,65 @@
+/* Career roadmaps — reuses projects.css tokens, nav, buttons and hero.
+   Adds the role cards (list) and the vertical timeline (detail). */
+
+/* ── List: role cards ────────────────────────────────────────── */
+.rm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin: 40px 0 10px; }
+.rm-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 24px 22px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(165deg, var(--ink-3), var(--ink-2)); color: inherit; overflow: hidden; transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s; }
+.rm-card::after { content: ""; position: absolute; inset: 0; background: radial-gradient(360px circle at 80% 0%, rgba(34, 197, 94, 0.1), transparent 60%); opacity: 0; transition: opacity 0.3s; }
+.rm-card:hover { transform: translateY(-5px); border-color: var(--acc); box-shadow: 0 26px 50px rgba(0, 0, 0, 0.5); }
+.rm-card:hover::after { opacity: 1; }
+.rm-card-hex { display: grid; place-items: center; width: 52px; aspect-ratio: 1.16/1; background: var(--acc); color: var(--on-acc); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.rm-card-hex .ic { width: 24px; height: 24px; stroke-width: 2; }
+.rm-card h2 { margin: 6px 0 0; font-size: 21px; font-weight: 500; letter-spacing: -0.02em; }
+.rm-card p { margin: 0; flex: 1; color: var(--mute); font-size: 14px; line-height: 1.5; }
+.rm-card-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.rm-pill { padding: 3px 9px; border: 1px solid var(--line-2); border-radius: 999px; color: var(--acc-2); font-family: var(--mono); font-size: 11px; }
+.rm-card-go { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; color: var(--acc); font-weight: 600; font-size: 14px; }
+.rm-card-go .ic { transition: transform 0.25s; }
+.rm-card:hover .rm-card-go .ic { transform: translateX(4px); }
+.rm-note { margin: 18px 0 60px; padding: 20px; border: 1px dashed var(--line-2); border-radius: 14px; color: var(--mute); font-size: 14px; text-align: center; }
+.rm-note a { color: var(--acc); }
+
+/* ── Detail: the timeline ────────────────────────────────────── */
+.rm-main { padding-bottom: 60px; }
+.rm-timeline { position: relative; margin: 8px 0 0; }
+.rm-phase { position: relative; display: grid; grid-template-columns: 56px 1fr; gap: 18px; padding-bottom: 28px; }
+.rm-phase::before { content: ""; position: absolute; left: 27px; top: 54px; bottom: -6px; width: 2px; background: linear-gradient(var(--acc), var(--line-2)); }
+.rm-phase:last-child::before { display: none; }
+.rm-node { position: relative; z-index: 1; display: grid; place-items: center; width: 54px; aspect-ratio: 1.16/1; background: var(--ink-2); border: 2px solid var(--acc); color: var(--acc); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); font-family: var(--mono); font-weight: 700; font-size: 18px; }
+.rm-phase.is-first .rm-node, .rm-phase.is-last .rm-node { background: var(--acc); color: var(--on-acc); }
+.rm-pcontent { padding-top: 4px; }
+.rm-phead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rm-pphase { color: var(--acc); font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+.rm-ptime { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border: 1px solid var(--line-2); border-radius: 999px; color: var(--mute); font-family: var(--mono); font-size: 11px; }
+.rm-ptime .ic { width: 12px; height: 12px; }
+.rm-pcontent h3 { margin: 6px 0 12px; font-size: clamp(20px, 2.4vw, 26px); font-weight: 500; letter-spacing: -0.02em; }
+.rm-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rm-items li { position: relative; padding-left: 26px; color: var(--paper); font-size: 15px; line-height: 1.5; }
+.rm-items li::before { content: ""; position: absolute; left: 4px; top: 8px; width: 9px; height: 8px; background: var(--acc); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.rm-tip { display: flex; gap: 10px; margin-top: 14px; padding: 12px 14px; border-left: 3px solid var(--acc); border-radius: 8px; background: rgba(34, 197, 94, 0.07); color: var(--acc-2); font-size: 13.5px; line-height: 1.55; }
+.rm-tip .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.rm-tip b { color: var(--acc); }
+.rm-goal { display: flex; gap: 10px; margin-top: 10px; padding: 12px 14px; border: 1px dashed var(--line-2); border-radius: 8px; background: var(--ink-3); color: var(--paper); font-size: 13.5px; line-height: 1.55; }
+.rm-goal .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--acc); }
+.rm-goal b { color: var(--acc-2); }
+
+/* ── Certs + CTA ─────────────────────────────────────────────── */
+.rm-certs { margin-top: 20px; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--ink-2); }
+.rm-certs h3 { margin: 0 0 4px; font-size: 20px; font-weight: 500; }
+.rm-certs p { margin: 0 0 16px; color: var(--mute); font-size: 14px; }
+.rm-cert-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rm-cert { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--ink); color: var(--paper); font-size: 14px; }
+.rm-cert .ic { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--acc); }
+.rm-cert b { display: block; font-weight: 500; }
+.rm-cert small { display: block; margin-top: 2px; color: var(--mute); font-size: 12.5px; line-height: 1.4; }
+@media (max-width: 640px) { .rm-cert-list { grid-template-columns: 1fr; } }
+.rm-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; padding: 24px; border: 1px solid rgba(34, 197, 94, 0.4); border-radius: 16px; background: linear-gradient(120deg, rgba(34, 197, 94, 0.1), transparent 60%), var(--ink-2); }
+.rm-cta p { margin: 0; max-width: 560px; color: var(--paper); font-size: 15px; }
+.rm-cta a.rm-cta-inline { color: var(--acc-2); }
+.rm-cta-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+
+@media (max-width: 640px) {
+  .rm-phase { grid-template-columns: 44px 1fr; gap: 14px; }
+  .rm-phase::before { left: 21px; }
+  .rm-node { width: 44px; font-size: 15px; }
+}
