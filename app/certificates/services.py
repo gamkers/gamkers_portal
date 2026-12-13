@@ -236,6 +236,16 @@ def _send_certificate_link(certificate, batch_title, organization_id):
         return "failed"
 
 
+def resend_certificate_link(certificate):
+    """Email a certificate link again and record the latest delivery status."""
+    batch = certificate.batch
+    certificate.notification_status = _send_certificate_link(
+        certificate, batch.title, batch.organization_id
+    )
+    db.session.commit()
+    return certificate.notification_status
+
+
 def cleanup_expired_certificate_pdfs(limit=500):
     now = utcnow()
     root = Path(current_app.config["CERTIFICATE_STORAGE_PATH"]).resolve()

@@ -22,6 +22,7 @@ from app.certificates.models import CertificateBatch, CertificateRecord, Certifi
 from app.certificates.services import (
     create_certificate_batch,
     read_recipients,
+    resend_certificate_link,
 )
 from app.extensions import db, limiter
 from app.forms.csv_export import iter_csv_rows, sanitize_csv_value
@@ -294,6 +295,27 @@ def batch_detail(batch_id):
     return render_template(
         "certificates/batch_detail.html", batch=batch, certificates=records
     )
+
+
+@certificates.post("/batches/<int:batch_id>/certificates/<int:certificate_id>/resend")
+@login_required
+@requires_permission("certificates.manage")
+@limiter.limit("100 per hour")
+def resend_certificate(batch_id, certificate_id):
+    batch = _owned_batch(batch_id)
+    certificate = CertificateRecord.query.filter_by(
+        id=certificate_id, batch_id=batch.id, status="generated"
+    ).first_or_404()
+    status = resend_certificate_link(certificate)
+    if status == "sent":
+        flash(f"Certificate email sent to {certificate.recipient_email}.", "success")
+    elif status == "skipped":
+        flash("This recipient has no valid email address.", "error")
+    elif status == "not_configured":
+        flash("Email is not set up. Add your email settings, then resend.", "error")
+    else:
+        flash("The certificate email could not be sent. Check the email settings and try again.", "error")
+    return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
 
 
 def _export_batch(batch_id, export_format):
