@@ -17,19 +17,21 @@ from flask import (
     url_for,
 )
 from flask_login import current_user, login_required
+from flask_wtf.csrf import generate_csrf
 from werkzeug.utils import secure_filename
 
 from app.certificates.models import CertificateBatch, CertificateRecord, CertificateUpload
 from app.certificates.services import (
+    RETRYABLE_STATUSES,
     add_to_certificate_batch,
     create_certificate_batch,
     read_recipients,
     resend_certificate_link,
+    queue_selected_emails,
     queued_count,
     retry_failed_emails,
-    send_queued_emails,
+    send_next_queued_email,
     split_new_recipients,
-    unsent_count,
 )
 from app.extensions import db, limiter
 from app.forms.csv_export import iter_csv_rows, sanitize_csv_value
@@ -311,8 +313,13 @@ def batch_detail(batch_id):
         "certificates/batch_detail.html",
         batch=batch,
         certificates=records,
-        unsent=unsent_count(batch.id),
-        queued=queued_count(batch.id),
+        emails={
+            "all": len(records),
+            "sent": sum(r.notification_status == "sent" for r in records),
+            "failed": sum(r.notification_status in RETRYABLE_STATUSES for r in records),
+            "queued": sum(r.notification_status == "queued" for r in records),
+        },
+        email_delay=current_app.config["CERTIFICATE_EMAIL_DELAY_SECONDS"],
     )
 
 
@@ -333,7 +340,7 @@ def resend_certificate(batch_id, certificate_id):
     elif status == "not_configured":
         flash("Email is not set up. Add your email settings, then resend.", "error")
     else:
-        flash("The certificate email could not be sent. Check the email settings and try again.", "error")
+        flash(f"The certificate email could not be sent: {certificate.delivery_error}", "error")
     return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
 
 
@@ -420,16 +427,34 @@ def retry_failed(batch_id):
     return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
 
 
+@certificates.post("/batches/<int:batch_id>/resend-selected")
+@login_required
+@requires_permission("certificates.manage")
+@limiter.limit("60 per hour")
+def resend_selected(batch_id):
+    batch = _owned_batch(batch_id)
+    selected = request.form.getlist("certificate_ids", type=int)
+    if not selected or not queue_selected_emails(batch, selected):
+        flash("Select at least one person with an email address.", "error")
+    return redirect(url_for("certificates.batch_detail", batch_id=batch_id))
+
+
 @certificates.post("/batches/<int:batch_id>/send-queued")
 @login_required
 @requires_permission("certificates.manage")
 @limiter.limit("1200 per hour")
 def send_queued(batch_id):
-    """Send the next few queued emails; the batch page repeats this until none are left."""
+    """Send the next queued email; the batch page repeats this, pausing in between."""
     batch = _owned_batch(batch_id)
-    remaining = send_queued_emails(batch)
+    certificate = send_next_queued_email(batch)
     if request.accept_mimetypes.best == "application/json":
-        return jsonify(remaining=remaining)
+        return jsonify(
+            remaining=queued_count(batch_id),
+            certificate_id=certificate.id if certificate else None,
+            status=certificate.notification_status if certificate else None,
+            error=certificate.delivery_error if certificate else None,
+            csrf_token=generate_csrf(),  # a long batch outlives the page's own token
+        )
     return redirect(url_for("certificates.batch_detail", batch_id=batch_id))
 
 

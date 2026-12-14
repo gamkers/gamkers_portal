@@ -40,6 +40,8 @@ class Config:
     FORM_BANNER_STORAGE_PATH = os.getenv("FORM_BANNER_STORAGE_PATH")
     TEAM_PHOTO_STORAGE_PATH = os.getenv("TEAM_PHOTO_STORAGE_PATH")
     CERTIFICATE_MAX_RECORDS = int(os.getenv("CERTIFICATE_MAX_RECORDS", "500"))
+    # Pause between certificate emails, so the mail server does not refuse a burst.
+    CERTIFICATE_EMAIL_DELAY_SECONDS = max(0, int(os.getenv("CERTIFICATE_EMAIL_DELAY_SECONDS", "5")))
     EMAIL_CSS_PATH = os.getenv("EMAIL_CSS_PATH")
     PORTAL_NAME = os.getenv("PORTAL_NAME", "GAMKERS PORTAL")
     BULK_MAIL_MAX_RECIPIENTS = int(os.getenv("BULK_MAIL_MAX_RECIPIENTS", "500"))

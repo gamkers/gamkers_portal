@@ -1,7 +1,6 @@
 from html import escape
 from pathlib import Path
 import logging
-import time
 from datetime import timedelta
 
 import pandas as pd
@@ -32,7 +31,6 @@ COLLEGE_COLUMNS = {
 EMAIL_COLUMNS = {"email", "email_address", "recipient_email"}
 SUPPORTED_EXTENSIONS = {".csv", ".xlsx", ".xls"}
 RETRYABLE_STATUSES = ("failed", "not_configured")
-SEND_SLICE_SECONDS = 8  # keeps each sending request well under web server timeouts
 
 
 def _normalise_column(value):
@@ -181,7 +179,7 @@ def add_to_certificate_batch(batch, records):
 
 
 def _issue_certificates(batch, records):
-    """Create, store and email a certificate per record; returns (generated, failed)."""
+    """Create and store a certificate per record and queue its email; returns (generated, failed)."""
     title, description, organization_id = batch.title, batch.description, batch.organization_id
     storage_root = Path(current_app.config["CERTIFICATE_STORAGE_PATH"]).resolve()
     generated = failed = 0
@@ -253,9 +251,9 @@ def _issue_certificates(batch, records):
             failed += 1
         db.session.commit()
         if certificate.status == "generated":
-            certificate.notification_status = _send_certificate_link(
-                certificate, title, organization_id
-            )
+            # The batch page sends these one by one: a burst gets refused by mail servers.
+            has_email = item.get("email") and valid_email(item["email"])
+            certificate.notification_status = "queued" if has_email else "skipped"
             db.session.commit()
 
     batch.generated_records = CertificateBatch.generated_records + generated
@@ -268,6 +266,8 @@ def _issue_certificates(batch, records):
 
 
 def _send_certificate_link(certificate, batch_title, organization_id):
+    """Send one email; returns its status and leaves any failure reason on the object."""
+    certificate.delivery_error = None
     email = certificate.recipient_email
     if not email or not valid_email(email):
         return "skipped"
@@ -291,7 +291,8 @@ def _send_certificate_link(certificate, batch_title, organization_id):
             "html",
         )
         return "sent" if sent else "not_configured"
-    except Exception:
+    except Exception as error:
+        certificate.delivery_error = str(error)[:300] or type(error).__name__
         current_app.logger.exception(
             "Certificate notification delivery failed for certificate id=%s.",
             certificate.id,
@@ -318,13 +319,25 @@ def _unsent_certificates(batch_id):
     ).order_by(CertificateRecord.id)
 
 
-def unsent_count(batch_id):
-    return len(db.session.scalars(_unsent_certificates(batch_id)).all())
-
-
 def retry_failed_emails(batch):
     """Mark every unsent certificate email in a batch as queued; returns how many."""
     certificates = db.session.scalars(_unsent_certificates(batch.id)).all()
+    for certificate in certificates:
+        certificate.notification_status = "queued"
+    db.session.commit()
+    return len(certificates)
+
+
+def queue_selected_emails(batch, certificate_ids):
+    """Queue the chosen certificates' emails, sent before or not; returns how many."""
+    certificates = db.session.scalars(
+        db.select(CertificateRecord).where(
+            CertificateRecord.batch_id == batch.id,
+            CertificateRecord.id.in_(certificate_ids),
+            CertificateRecord.status == "generated",
+            CertificateRecord.recipient_email.is_not(None),
+        )
+    ).all()
     for certificate in certificates:
         certificate.notification_status = "queued"
     db.session.commit()
@@ -337,10 +350,10 @@ def queued_count(batch_id):
     ).count()
 
 
-def send_queued_emails(batch, seconds=SEND_SLICE_SECONDS):
-    """Send queued emails for a few seconds; returns how many are still queued.
+def send_next_queued_email(batch):
+    """Send one queued email; returns that certificate, or None if none are left.
 
-    The batch page calls this repeatedly until nothing is left. Sending inside
+    The batch page calls this repeatedly with a pause in between. Sending inside
     requests, rather than a background thread, matters because the web host may
     stop the app process as soon as a response is finished. An interrupted send
     stays queued and is picked up by the next call.
@@ -356,7 +369,6 @@ def send_queued_emails(batch, seconds=SEND_SLICE_SECONDS):
         .order_by(CertificateRecord.id)
     ).all()
     db.session.commit()
-    deadline = time.monotonic() + seconds
     for certificate_id in queued_ids:
         # Hold the row while sending, so two open tabs cannot email one person twice.
         certificate = db.session.scalar(
@@ -365,14 +377,14 @@ def send_queued_emails(batch, seconds=SEND_SLICE_SECONDS):
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-        if certificate is not None and certificate.notification_status == "queued":
-            certificate.notification_status = _send_certificate_link(
-                certificate, title, organization_id
-            )
+        if certificate is None or certificate.notification_status != "queued":
+            db.session.commit()
+            continue
+        status = _send_certificate_link(certificate, title, organization_id)
+        certificate.notification_status = status
         db.session.commit()
-        if time.monotonic() >= deadline:
-            break
-    return queued_count(batch_id)
+        return certificate
+    return None
 
 
 def cleanup_expired_certificate_pdfs(limit=500):

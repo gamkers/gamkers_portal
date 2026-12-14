@@ -353,6 +353,9 @@ def test_closing_registration_creates_feedback_form_and_generates_permanent_cert
     batch = CertificateBatch.query.one()
     assert batch.generated_records == 1
     assert certificate.recipient_name == "Alex Attendee"
+    assert certificate.notification_status == "queued"
+    client.post(f"/certificates/batches/{certificate.batch_id}/send-queued")
+    db.session.refresh(certificate)
     assert certificate.notification_status == "sent"
     assert len(mailed) == 1
     assert mailed[0][0] == "alex@example.com"
@@ -523,6 +526,9 @@ def test_uploaded_recipient_preview_generation_and_exports_are_tenant_scoped(
     assert batch.source_filename == "recipients.csv"
     record = CertificateRecord.query.one()
     assert record.recipient_email == "taylor@example.com"
+    assert record.notification_status == "queued"
+    client.post(f"/certificates/batches/{batch.id}/send-queued")
+    db.session.refresh(record)
     assert record.notification_status == "not_configured"
     assert CertificateBatch.query.count() == 1
 

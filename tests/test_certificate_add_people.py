@@ -41,6 +41,8 @@ def batch_id(app, client, sent):
             records=[{"name": "First Person", "college_name": "College", "email": "first@example.com"}],
         )
         new_id = batch.id
+        batch.certificates[0].notification_status = "sent"
+        db.session.commit()
     sent.clear()
     return new_id
 
@@ -68,6 +70,9 @@ def test_second_file_adds_only_the_missing_people(client, batch_id, sent):
 
     page = client.post(preview_url + "/generate", follow_redirects=True).get_data(as_text=True)
     assert "1 certificate added. 0 failed." in page
+    assert "1 email waiting to be sent" in page
+    client.post(f"/certificates/batches/{batch_id}/send-queued")
+    client.post(f"/certificates/batches/{batch_id}/send-queued")
     assert sent == ["second@example.com"]
     db.session.expire_all()
     batch = db.session.get(CertificateBatch, batch_id)
