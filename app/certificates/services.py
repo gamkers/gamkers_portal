@@ -1,6 +1,7 @@
 from html import escape
 from pathlib import Path
 import logging
+import threading
 from datetime import timedelta
 
 import pandas as pd
@@ -30,6 +31,7 @@ COLLEGE_COLUMNS = {
 }
 EMAIL_COLUMNS = {"email", "email_address", "recipient_email"}
 SUPPORTED_EXTENSIONS = {".csv", ".xlsx", ".xls"}
+RETRYABLE_STATUSES = ("failed", "not_configured")
 
 
 def _normalise_column(value):
@@ -120,7 +122,66 @@ def create_certificate_batch(
     )
     db.session.add(batch)
     db.session.commit()
+    _issue_certificates(batch, records)
+    return batch
 
+
+def _person_key(value):
+    return " ".join((value or "").split()).casefold()
+
+
+def split_new_recipients(batch, records):
+    """Separate recipients not yet in a batch from those it already covers.
+
+    Someone is already covered when the name matches and so does the email, or
+    the institution when either entry has no email. Sharing only an email (a
+    college office address) or only a name is not enough. People whose PDF
+    failed to generate don't count, so uploading them again retries them.
+    """
+    existing = db.session.execute(
+        db.select(
+            CertificateRecord.recipient_name,
+            CertificateRecord.college_name,
+            CertificateRecord.recipient_email,
+        ).where(
+            CertificateRecord.batch_id == batch.id, CertificateRecord.status != "failed"
+        )
+    ).all()
+    known = {}
+
+    def remember(name, college, email):
+        known.setdefault(_person_key(name), []).append((_person_key(college), _person_key(email)))
+
+    for row in existing:
+        remember(*row)
+    new, skipped = [], []
+    for item in records:
+        college, email = _person_key(item["college_name"]), _person_key(item.get("email"))
+        covered = any(
+            email == known_email if email and known_email else college == known_college
+            for known_college, known_email in known.get(_person_key(item["name"]), [])
+        )
+        if covered:
+            skipped.append(item)
+        else:
+            new.append(item)
+            remember(item["name"], item["college_name"], item.get("email"))
+    return new, skipped
+
+
+def add_to_certificate_batch(batch, records):
+    """Issue certificates for more people under an existing batch's title and text."""
+    if not records or len(records) > current_app.config["CERTIFICATE_MAX_RECORDS"]:
+        raise ValueError("There are no new recipients, or the file exceeds the batch limit.")
+    batch.total_records += len(records)
+    batch.status = "processing"
+    db.session.commit()
+    return _issue_certificates(batch, records)
+
+
+def _issue_certificates(batch, records):
+    """Create, store and email a certificate per record; returns (generated, failed)."""
+    title, description, organization_id = batch.title, batch.description, batch.organization_id
     storage_root = Path(current_app.config["CERTIFICATE_STORAGE_PATH"]).resolve()
     generated = failed = 0
     for item in records:
@@ -196,20 +257,21 @@ def create_certificate_batch(
             )
             db.session.commit()
 
-    batch.generated_records = generated
-    batch.failed_records = failed
-    batch.status = "completed" if not failed else "completed_with_errors"
+    batch.generated_records = CertificateBatch.generated_records + generated
+    batch.failed_records = CertificateBatch.failed_records + failed
+    db.session.flush()
+    batch.status = "completed" if not batch.failed_records else "completed_with_errors"
     batch.completed_at = utcnow()
     db.session.commit()
-    return batch
+    return generated, failed
 
 
-def _send_certificate_link(certificate, batch_title, organization_id):
+def _send_certificate_link(certificate, batch_title, organization_id, public_url=None):
     email = certificate.recipient_email
     if not email or not valid_email(email):
         return "skipped"
     try:
-        public_url = absolute_app_url(
+        public_url = public_url or absolute_app_url(
             "certificates.public_certificate", token=certificate.public_token
         )
         body = (
@@ -244,6 +306,61 @@ def resend_certificate_link(certificate):
     )
     db.session.commit()
     return certificate.notification_status
+
+
+def _unsent_certificates(batch_id):
+    return db.select(CertificateRecord).where(
+        CertificateRecord.batch_id == batch_id,
+        CertificateRecord.status == "generated",
+        CertificateRecord.notification_status.in_(RETRYABLE_STATUSES),
+        CertificateRecord.recipient_email.is_not(None),
+    ).order_by(CertificateRecord.id)
+
+
+def unsent_count(batch_id):
+    return len(db.session.scalars(_unsent_certificates(batch_id)).all())
+
+
+def retry_failed_emails(batch):
+    """Queue every unsent certificate email in a batch; returns how many.
+
+    Links are built here because the background thread has no request to build
+    them from. Rows are locked and marked queued first, so pressing the button
+    twice cannot email anyone twice.
+    """
+    certificates = db.session.scalars(_unsent_certificates(batch.id).with_for_update()).all()
+    jobs = []
+    for certificate in certificates:
+        link = absolute_app_url("certificates.public_certificate", token=certificate.public_token)
+        certificate.notification_status = "queued"
+        jobs.append((certificate.id, link))
+    db.session.commit()
+    if not jobs:
+        return 0
+    title, organization_id = batch.title, batch.organization_id
+    app = current_app._get_current_object()
+
+    def run():
+        with app.app_context():
+            try:
+                _send_queued(jobs, title, organization_id)
+            finally:
+                db.session.remove()
+
+    threading.Thread(target=run, name="certificate-retry-mail", daemon=True).start()
+    return len(jobs)
+
+
+def _send_queued(jobs, title, organization_id):
+    for certificate_id, link in jobs:
+        certificate = db.session.get(CertificateRecord, certificate_id)
+        # Skip rows deleted, or already resent individually, since being queued.
+        if certificate is None or certificate.notification_status != "queued":
+            continue
+        certificate.notification_status = _send_certificate_link(
+            certificate, title, organization_id, public_url=link
+        )
+        db.session.commit()
 
 
 def cleanup_expired_certificate_pdfs(limit=500):

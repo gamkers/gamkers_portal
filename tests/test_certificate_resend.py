@@ -1,6 +1,7 @@
 """Resending a certificate email from the batch page."""
 
 import pytest
+from flask import g
 
 from app.certificates.models import CertificateRecord
 from app.certificates.services import create_certificate_batch
@@ -72,3 +73,63 @@ def test_resend_needs_login_and_the_right_batch(app, client, batch):
     client.post("/logout")
     response = app.test_client().post(_url(batch, certificate))
     assert response.status_code in (302, 401)
+
+
+@pytest.fixture
+def jobs(monkeypatch):
+    """Hold background sends so a test can run them after the request has ended."""
+    held = []
+
+    class HeldThread:
+        def __init__(self, target, **kwargs):
+            self.target = target
+
+        def start(self):
+            held.append(self.target)
+
+    monkeypatch.setattr("app.certificates.services.threading.Thread", HeldThread)
+    return held
+
+
+def _statuses(batch_id):
+    db.session.expire_all()
+    rows = CertificateRecord.query.filter_by(batch_id=batch_id).order_by(CertificateRecord.id)
+    return [row.notification_status for row in rows]
+
+
+def test_retry_all_failed_sends_each_unsent_email_once(client, batch, jobs, monkeypatch):
+    batch_id, token = batch.id, batch.certificates[0].public_token
+    url = f"/certificates/batches/{batch_id}/retry-failed"
+    page = client.get(f"/certificates/batches/{batch_id}").get_data(as_text=True)
+    assert "Retry all failed (1)" in page
+
+    sent = []
+    monkeypatch.setattr(SEND, lambda to, subject, body, *a, **k: sent.append((to, body)) or True)
+    page = client.post(url, follow_redirects=True).get_data(as_text=True)
+    assert "Sending 1 certificate email." in page
+    assert "Retry all failed" not in page
+    assert _statuses(batch_id) == ["queued", "skipped"]
+    # A second press while the first is still sending queues nothing.
+    assert "no failed emails" in client.post(url, follow_redirects=True).get_data(as_text=True)
+    assert len(jobs) == 1
+
+    jobs[0]()
+    assert [to for to, _ in sent] == ["person@example.com"]
+    assert f"https://forms.example/certificates/public/{token}" in sent[0][1]
+    assert _statuses(batch_id) == ["sent", "skipped"]
+
+
+def test_retry_all_that_fails_can_be_retried_again(client, batch, jobs):
+    batch_id = batch.id
+    client.post(f"/certificates/batches/{batch_id}/retry-failed")
+    jobs[0]()
+    assert _statuses(batch_id) == ["failed", "skipped"]
+    page = client.get(f"/certificates/batches/{batch_id}").get_data(as_text=True)
+    assert "Retry all failed (1)" in page
+
+
+def test_retry_all_is_limited_to_own_batches(app, client, batch, jobs):
+    assert client.post(f"/certificates/batches/{batch.id + 1}/retry-failed").status_code == 404
+    g.pop("_login_user", None)  # the fixture's app context caches the signed-in user
+    assert app.test_client().post(f"/certificates/batches/{batch.id}/retry-failed").status_code in (302, 401)
+    assert jobs == []

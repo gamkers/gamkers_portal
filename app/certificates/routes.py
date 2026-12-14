@@ -20,9 +20,13 @@ from werkzeug.utils import secure_filename
 
 from app.certificates.models import CertificateBatch, CertificateRecord, CertificateUpload
 from app.certificates.services import (
+    add_to_certificate_batch,
     create_certificate_batch,
     read_recipients,
     resend_certificate_link,
+    retry_failed_emails,
+    split_new_recipients,
+    unsent_count,
 )
 from app.extensions import db, limiter
 from app.forms.csv_export import iter_csv_rows, sanitize_csv_value
@@ -174,19 +178,27 @@ def generate_from_feedback(form_id):
 @requires_permission("certificates.manage")
 @limiter.limit("5 per hour")
 def upload_recipients():
+    staged = _stage_upload()
+    if staged is None:
+        return redirect(url_for("certificates.index"))
+    return redirect(url_for("certificates.preview_upload", upload_id=staged.id))
+
+
+def _stage_upload():
+    """Validate and store the posted recipient file; flashes and returns None on error."""
     uploaded_file = request.files.get("recipient_file")
     if not uploaded_file or not uploaded_file.filename:
         flash("Choose a CSV, XLSX or XLS recipient file.", "error")
-        return redirect(url_for("certificates.index"))
+        return None
     original_filename = secure_filename(Path(uploaded_file.filename).name)
     if not original_filename:
         flash("The uploaded filename is invalid.", "error")
-        return redirect(url_for("certificates.index"))
+        return None
     try:
         recipients = read_recipients(uploaded_file, original_filename)
     except ValueError as error:
         flash(str(error), "error")
-        return redirect(url_for("certificates.index"))
+        return None
     uploads = _uploads_root()
     staged_name = secrets.token_hex(24) + Path(original_filename).suffix.lower()
     staged_path = (uploads / staged_name).resolve()
@@ -217,7 +229,7 @@ def upload_recipients():
         staged_path.unlink(missing_ok=True)
         db.session.rollback()
         raise
-    return redirect(url_for("certificates.preview_upload", upload_id=staged.id))
+    return staged
 
 
 @certificates.get("/uploads/<int:upload_id>")
@@ -293,7 +305,11 @@ def batch_detail(batch_id):
         CertificateRecord.id
     ).all()
     return render_template(
-        "certificates/batch_detail.html", batch=batch, certificates=records
+        "certificates/batch_detail.html",
+        batch=batch,
+        certificates=records,
+        unsent=unsent_count(batch.id),
+        queued=sum(1 for record in records if record.notification_status == "queued"),
     )
 
 
@@ -316,6 +332,102 @@ def resend_certificate(batch_id, certificate_id):
     else:
         flash("The certificate email could not be sent. Check the email settings and try again.", "error")
     return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
+
+
+@certificates.post("/batches/<int:batch_id>/people")
+@login_required
+@requires_permission("certificates.manage")
+@limiter.limit("20 per hour")
+def upload_more_people(batch_id):
+    batch = _owned_batch(batch_id)
+    staged = _stage_upload()
+    if staged is None:
+        return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
+    return redirect(
+        url_for("certificates.preview_more_people", batch_id=batch.id, upload_id=staged.id)
+    )
+
+
+def _staged_people(batch, upload_id):
+    """The staged upload with its (new, skipped) people; None after flashing a problem."""
+    staged = CertificateUpload.query.filter_by(
+        id=upload_id, organization_id=current_user.organization_id
+    ).first_or_404()
+    path = (_uploads_root() / staged.stored_filename).resolve()
+    if staged.expires_at <= utcnow() or not path.is_file():
+        error = "This upload preview expired. Please upload the file again."
+    else:
+        try:
+            new, skipped = split_new_recipients(
+                batch, read_recipients(path, staged.original_filename)
+            )
+        except ValueError as problem:
+            error = str(problem)
+        else:
+            if new:
+                return staged, new, skipped
+            error = "Everyone in that file already has a certificate in this batch."
+    _remove_upload(staged)
+    db.session.commit()
+    flash(error, "error")
+    return None
+
+
+@certificates.get("/batches/<int:batch_id>/people/<int:upload_id>")
+@login_required
+@requires_permission("certificates.manage")
+def preview_more_people(batch_id, upload_id):
+    batch = _owned_batch(batch_id)
+    people = _staged_people(batch, upload_id)
+    if people is None:
+        return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
+    staged, new, skipped = people
+    return render_template(
+        "certificates/preview_people.html", batch=batch, staged=staged, new=new, skipped=skipped
+    )
+
+
+@certificates.post("/batches/<int:batch_id>/people/<int:upload_id>/generate")
+@login_required
+@requires_permission("certificates.manage")
+@limiter.limit("20 per hour")
+def generate_more_people(batch_id, upload_id):
+    batch = _owned_batch(batch_id)
+    people = _staged_people(batch, upload_id)
+    if people is not None:
+        staged, new, _ = people
+        _remove_upload(staged)
+        db.session.commit()
+        generated, failed = add_to_certificate_batch(batch, new)
+        flash(
+            f"{generated} certificate{'s' if generated != 1 else ''} added. {failed} failed.",
+            "success" if not failed else "error",
+        )
+    return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
+
+
+@certificates.post("/batches/<int:batch_id>/retry-failed")
+@login_required
+@requires_permission("certificates.manage")
+@limiter.limit("10 per hour")
+def retry_failed(batch_id):
+    batch = _owned_batch(batch_id)
+    try:
+        queued = retry_failed_emails(batch)
+    except RuntimeError:
+        current_app.logger.exception("Could not build certificate links (check APPLICATION_BASE_URL).")
+        db.session.rollback()
+        flash("The emails couldn't be prepared. Set APPLICATION_BASE_URL, then try again.", "error")
+    else:
+        if queued:
+            flash(
+                f"Sending {queued} certificate email{'s' if queued != 1 else ''}. "
+                "Refresh this page to see the results.",
+                "success",
+            )
+        else:
+            flash("There are no failed emails to retry.", "success")
+    return redirect(url_for("certificates.batch_detail", batch_id=batch_id))
 
 
 def _export_batch(batch_id, export_format):

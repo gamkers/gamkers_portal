@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Add people · {{ batch.title }}{% endblock %}
+{% block content %}
+<section class="workspace-wrap">
+  <a class="back-link" href="{{ url_for('certificates.batch_detail', batch_id=batch.id) }}">← {{ batch.title }}</a>
+  <p class="eyebrow">ADD PEOPLE TO THIS BATCH</p><h1>{{ new|length }} new {{ 'person' if new|length == 1 else 'people' }} to add</h1>
+  <p class="muted">{{ staged.original_filename }} · Preview expires in two hours{% if skipped %} · {{ skipped|length }} already in this batch or repeated in the file, so skipped{% endif %}</p>
+  <div class="table-wrap">
+    <table><thead><tr><th>Recipient</th><th>Institution</th><th>Email</th></tr></thead><tbody>
+      {% for record in new %}<tr><td>{{ record.name }}</td><td>{{ record.college_name }}</td><td>{{ record.email or '—' }}</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+  <form class="panel certificate-generate-panel" action="{{ url_for('certificates.generate_more_people', batch_id=batch.id, upload_id=staged.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p class="muted">They get the same certificate title and description as the rest of <strong>{{ batch.title }}</strong>, and each person with an email address is sent their link. Certificates already issued are not changed or emailed again.</p>
+    <button class="button button-primary" type="submit">Add {{ new|length }} certificate{{ 's' if new|length != 1 }} <span>↗</span></button>
+  </form>
+</section>
+{% endblock %}
