@@ -9,6 +9,7 @@ from flask import (
     abort,
     current_app,
     flash,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -24,7 +25,9 @@ from app.certificates.services import (
     create_certificate_batch,
     read_recipients,
     resend_certificate_link,
+    queued_count,
     retry_failed_emails,
+    send_queued_emails,
     split_new_recipients,
     unsent_count,
 )
@@ -309,7 +312,7 @@ def batch_detail(batch_id):
         batch=batch,
         certificates=records,
         unsent=unsent_count(batch.id),
-        queued=sum(1 for record in records if record.notification_status == "queued"),
+        queued=queued_count(batch.id),
     )
 
 
@@ -412,21 +415,21 @@ def generate_more_people(batch_id, upload_id):
 @limiter.limit("10 per hour")
 def retry_failed(batch_id):
     batch = _owned_batch(batch_id)
-    try:
-        queued = retry_failed_emails(batch)
-    except RuntimeError:
-        current_app.logger.exception("Could not build certificate links (check APPLICATION_BASE_URL).")
-        db.session.rollback()
-        flash("The emails couldn't be prepared. Set APPLICATION_BASE_URL, then try again.", "error")
-    else:
-        if queued:
-            flash(
-                f"Sending {queued} certificate email{'s' if queued != 1 else ''}. "
-                "Refresh this page to see the results.",
-                "success",
-            )
-        else:
-            flash("There are no failed emails to retry.", "success")
+    if not retry_failed_emails(batch) and not queued_count(batch.id):
+        flash("There are no failed emails to retry.", "success")
+    return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
+
+
+@certificates.post("/batches/<int:batch_id>/send-queued")
+@login_required
+@requires_permission("certificates.manage")
+@limiter.limit("1200 per hour")
+def send_queued(batch_id):
+    """Send the next few queued emails; the batch page repeats this until none are left."""
+    batch = _owned_batch(batch_id)
+    remaining = send_queued_emails(batch)
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify(remaining=remaining)
     return redirect(url_for("certificates.batch_detail", batch_id=batch_id))
 
 

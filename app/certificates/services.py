@@ -1,7 +1,7 @@
 from html import escape
 from pathlib import Path
 import logging
-import threading
+import time
 from datetime import timedelta
 
 import pandas as pd
@@ -32,6 +32,7 @@ COLLEGE_COLUMNS = {
 EMAIL_COLUMNS = {"email", "email_address", "recipient_email"}
 SUPPORTED_EXTENSIONS = {".csv", ".xlsx", ".xls"}
 RETRYABLE_STATUSES = ("failed", "not_configured")
+SEND_SLICE_SECONDS = 8  # keeps each sending request well under web server timeouts
 
 
 def _normalise_column(value):
@@ -266,12 +267,12 @@ def _issue_certificates(batch, records):
     return generated, failed
 
 
-def _send_certificate_link(certificate, batch_title, organization_id, public_url=None):
+def _send_certificate_link(certificate, batch_title, organization_id):
     email = certificate.recipient_email
     if not email or not valid_email(email):
         return "skipped"
     try:
-        public_url = public_url or absolute_app_url(
+        public_url = absolute_app_url(
             "certificates.public_certificate", token=certificate.public_token
         )
         body = (
@@ -322,45 +323,56 @@ def unsent_count(batch_id):
 
 
 def retry_failed_emails(batch):
-    """Queue every unsent certificate email in a batch; returns how many.
-
-    Links are built here because the background thread has no request to build
-    them from. Rows are locked and marked queued first, so pressing the button
-    twice cannot email anyone twice.
-    """
-    certificates = db.session.scalars(_unsent_certificates(batch.id).with_for_update()).all()
-    jobs = []
+    """Mark every unsent certificate email in a batch as queued; returns how many."""
+    certificates = db.session.scalars(_unsent_certificates(batch.id)).all()
     for certificate in certificates:
-        link = absolute_app_url("certificates.public_certificate", token=certificate.public_token)
         certificate.notification_status = "queued"
-        jobs.append((certificate.id, link))
     db.session.commit()
-    if not jobs:
-        return 0
-    title, organization_id = batch.title, batch.organization_id
-    app = current_app._get_current_object()
-
-    def run():
-        with app.app_context():
-            try:
-                _send_queued(jobs, title, organization_id)
-            finally:
-                db.session.remove()
-
-    threading.Thread(target=run, name="certificate-retry-mail", daemon=True).start()
-    return len(jobs)
+    return len(certificates)
 
 
-def _send_queued(jobs, title, organization_id):
-    for certificate_id, link in jobs:
-        certificate = db.session.get(CertificateRecord, certificate_id)
-        # Skip rows deleted, or already resent individually, since being queued.
-        if certificate is None or certificate.notification_status != "queued":
-            continue
-        certificate.notification_status = _send_certificate_link(
-            certificate, title, organization_id, public_url=link
+def queued_count(batch_id):
+    return CertificateRecord.query.filter_by(
+        batch_id=batch_id, status="generated", notification_status="queued"
+    ).count()
+
+
+def send_queued_emails(batch, seconds=SEND_SLICE_SECONDS):
+    """Send queued emails for a few seconds; returns how many are still queued.
+
+    The batch page calls this repeatedly until nothing is left. Sending inside
+    requests, rather than a background thread, matters because the web host may
+    stop the app process as soon as a response is finished. An interrupted send
+    stays queued and is picked up by the next call.
+    """
+    batch_id, title, organization_id = batch.id, batch.title, batch.organization_id
+    queued_ids = db.session.scalars(
+        db.select(CertificateRecord.id)
+        .where(
+            CertificateRecord.batch_id == batch_id,
+            CertificateRecord.status == "generated",
+            CertificateRecord.notification_status == "queued",
         )
+        .order_by(CertificateRecord.id)
+    ).all()
+    db.session.commit()
+    deadline = time.monotonic() + seconds
+    for certificate_id in queued_ids:
+        # Hold the row while sending, so two open tabs cannot email one person twice.
+        certificate = db.session.scalar(
+            db.select(CertificateRecord)
+            .where(CertificateRecord.id == certificate_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if certificate is not None and certificate.notification_status == "queued":
+            certificate.notification_status = _send_certificate_link(
+                certificate, title, organization_id
+            )
         db.session.commit()
+        if time.monotonic() >= deadline:
+            break
+    return queued_count(batch_id)
 
 
 def cleanup_expired_certificate_pdfs(limit=500):

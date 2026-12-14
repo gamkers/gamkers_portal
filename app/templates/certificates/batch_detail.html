@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ batch.title }} · Certificates{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='js/certificate-send.js') }}" defer></script>{% endblock %}
 {% block content %}
 <section class="workspace-wrap">
   <a class="back-link" href="{{ url_for('certificates.index') }}">← Certificates</a>
@@ -11,7 +12,7 @@
     <div class="stat-card"><span>FAILED</span><strong>{{ batch.failed_records }}</strong><small>Check the failed status below</small></div>
     <div class="stat-card"><span>CREATED</span><strong>{{ batch.created_at.strftime('%b %d') }}</strong><small>{{ batch.created_at.strftime('%Y') }}</small></div>
   </div>
-  {% if queued %}<p class="muted">{{ queued }} email{{ 's' if queued != 1 }} still sending. Refresh to see the latest status.</p>{% endif %}
+  {% if queued %}<form class="export-actions" method="post" action="{{ url_for('certificates.send_queued', batch_id=batch.id) }}" data-send-queued><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><p class="muted" role="status" data-send-status>{{ queued }} email{{ 's' if queued != 1 }} waiting to be sent.</p><button class="button button-outline button-small" type="submit">Continue sending</button></form>{% endif %}
   {% if certificates %}
     <div class="table-wrap"><table><thead><tr><th>Recipient</th><th>Institution</th><th>Certificate number</th><th>Status</th><th>Email delivery</th><th>Actions</th></tr></thead><tbody>
       {% for certificate in certificates %}
