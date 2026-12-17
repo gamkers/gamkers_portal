@@ -377,13 +377,19 @@ def regenerate_certificate(batch_id, certificate_id):
         id=certificate_id, batch_id=batch.id, status="generated"
     ).first_or_404()
     try:
-        ensure_current_pdf(certificate, batch, older_than=utcnow() + timedelta(seconds=1))
+        redrawn = ensure_current_pdf(certificate, batch, force=True)
         db.session.commit()
     except Exception:
         db.session.rollback()
         current_app.logger.exception("Could not redraw certificate id=%s.", certificate.id)
         flash(f"Could not regenerate the certificate for {certificate.recipient_name}.", "error")
     else:
+        if not redrawn:
+            flash(
+                f"The certificate for {certificate.recipient_name} has no PDF file to regenerate.",
+                "error",
+            )
+            return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
         flash(
             f"Regenerated the certificate for {certificate.recipient_name}. "
             "Same number and link; nothing was emailed.",
@@ -576,7 +582,9 @@ def preview_pdf(batch_id):
             flash(str(error), "error")
             return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
         data = path.read_bytes()
-    return send_file(io.BytesIO(data), mimetype="application/pdf", download_name="preview.pdf", max_age=0)
+    response = send_file(io.BytesIO(data), mimetype="application/pdf", download_name="preview.pdf", max_age=0)
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
 
 
 @certificates.post("/batches/<int:batch_id>/reissue")
@@ -705,6 +713,10 @@ def public_certificate(token):
         "certificates/public.html",
         certificate=certificate,
         batch=batch,
+        # Changes each time the PDF is redrawn, so the viewer loads the new file.
+        pdf_version=(
+            int(certificate.pdf_expires_at.timestamp()) if certificate.pdf_expires_at else None
+        ),
         pdf_available=(
             not certificate.pdf_deleted_at
             and (
@@ -771,6 +783,8 @@ def public_certificate_pdf(token):
         mimetype="application/pdf",
         max_age=0,
     )
+    # A regenerated PDF keeps its URL, so never let a browser or host cache keep the old one.
+    response.headers["Cache-Control"] = "no-store, max-age=0"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; style-src 'self'; script-src 'self'; "
@@ -788,10 +802,12 @@ def download_public_certificate(token):
     pdf_path = _public_pdf_path(certificate)
     if pdf_path is None:
         return render_template("errors/404.html"), 404
-    return send_file(
+    response = send_file(
         pdf_path,
         as_attachment=True,
         download_name=f"{certificate.certificate_number}.pdf",
         mimetype="application/pdf",
         max_age=0,
     )
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response

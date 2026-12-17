@@ -348,21 +348,23 @@ def _drawn_before(pdf_path, moment):
     return written < moment
 
 
-def ensure_current_pdf(certificate, batch, older_than=None):
-    """Redraw a certificate whose PDF is out of date.
+def ensure_current_pdf(certificate, batch, older_than=None, force=False):
+    """Redraw a certificate whose PDF is out of date, or always when force is set.
 
     Out of date means drawn before the batch's latest logo change, or before
-    older_than when that is given (used by the Regenerate buttons). The
-    certificate keeps its number, link and issue date; only the PDF file is
-    replaced, and its download period starts again.
+    older_than when that is given (used by Regenerate all PDFs). force is for
+    a single Regenerate click, which must not depend on the file's timestamp
+    agreeing with the app's clock. The certificate keeps its number, link and
+    issue date; only the PDF file is replaced, and its download period starts again.
     """
+    if not certificate.pdf_path:
+        return False
     partners, updated_at = batch_partners(batch)
-    cutoff = max(filter(None, [updated_at, older_than]), default=None)
-    if cutoff is None or not certificate.pdf_path:
-        return False
     pdf_path = _pdf_file(certificate)
-    if not _drawn_before(pdf_path, cutoff):
-        return False
+    if not force:
+        cutoff = max(filter(None, [updated_at, older_than]), default=None)
+        if cutoff is None or not _drawn_before(pdf_path, cutoff):
+            return False
     temporary = pdf_path.with_suffix(".new.pdf")
     _draw_certificate(certificate, batch, temporary, partners)
     os.replace(temporary, pdf_path)

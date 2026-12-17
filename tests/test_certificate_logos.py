@@ -173,6 +173,38 @@ def test_regenerate_buttons_redraw_without_emailing(app, client, batch, mail):
     assert [c.notification_status for c in batch.certificates] == ["sent", "skipped"]
 
 
+def test_regenerating_one_always_redraws_even_if_the_file_looks_newer(app, client, batch):
+    # A file timestamp ahead of the app's clock (or a PDF drawn moments ago by
+    # older code) used to make Regenerate skip the redraw yet report success.
+    import time
+
+    certificate = batch.certificates[0]
+    pdf = _pdf(app, certificate)
+    pdf.write_bytes(b"old design")
+    future = time.time() + 3600
+    os.utime(pdf, (future, future))
+    page = client.post(
+        f"/certificates/batches/{batch.id}/certificates/{certificate.id}/regenerate",
+        follow_redirects=True,
+    ).get_data(as_text=True)
+    assert "Regenerated the certificate for Asha" in page
+    assert pdf.read_bytes().startswith(b"%PDF")
+    assert os.path.getmtime(pdf) < future
+
+
+def test_certificate_pdfs_are_never_cached(app, client, batch):
+    certificate = batch.certificates[0]
+    page = client.get(f"/certificates/public/{certificate.public_token}").get_data(as_text=True)
+    version = int(certificate.pdf_expires_at.timestamp())
+    assert f"/pdf?v={version}" in page and f"/download?v={version}" in page
+    for kind in ("pdf", "download"):
+        response = client.get(f"/certificates/public/{certificate.public_token}/{kind}")
+        assert response.status_code == 200
+        assert "no-store" in response.headers["Cache-Control"]
+    preview = client.get(f"/certificates/batches/{batch.id}/preview.pdf")
+    assert "no-store" in preview.headers["Cache-Control"]
+
+
 def test_regenerate_all_continues_where_it_stopped(app, client, batch, monkeypatch):
     from app.certificates import services
 
