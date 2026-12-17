@@ -5,7 +5,7 @@
 <section class="workspace-wrap">
   <a class="back-link" href="{{ url_for('certificates.index') }}">← Certificates</a>
   <div class="editor-heading"><div><p class="eyebrow">CERTIFICATE BATCH</p><h1>{{ batch.title }}</h1><p class="muted">{{ batch.description }}</p></div>
-    <div class="export-actions"><form class="inline-form" method="post" action="{{ url_for('certificates.retry_failed', batch_id=batch.id) }}" data-retry-failed{% if not emails.failed %} hidden{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button-outline button-small" type="submit" title="Email the certificate link again to everyone whose email was not sent"><span>Retry all failed (<span data-count="failed">{{ emails.failed }}</span>)</span></button></form><a class="button button-outline button-small" href="{{ url_for('certificates.export_batch_csv', batch_id=batch.id) }}">Export CSV</a><a class="button button-primary button-small" href="{{ url_for('certificates.export_batch_xlsx', batch_id=batch.id) }}">Export Excel</a></div>
+    <div class="export-actions"><form class="inline-form" method="post" action="{{ url_for('certificates.retry_failed', batch_id=batch.id) }}" data-retry-failed{% if not emails.failed %} hidden{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button-outline button-small" type="submit" title="Email the certificate link again to everyone whose email was not sent"><span>Retry all failed (<span data-count="failed">{{ emails.failed }}</span>)</span></button></form>{% if batch.generated_records %}<form class="inline-form" method="post" action="{{ url_for('certificates.regenerate_batch', batch_id=batch.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if regenerating %}<input type="hidden" name="started_at" value="{{ regenerating }}">{% endif %}<button class="button button-outline button-small" type="submit" title="Redraw every certificate PDF with the current design and logos. Numbers and links stay the same, and nothing is emailed.">{{ 'Continue regenerating' if regenerating else 'Regenerate all PDFs' }}</button></form>{% endif %}<a class="button button-outline button-small" href="{{ url_for('certificates.export_batch_csv', batch_id=batch.id) }}">Export CSV</a><a class="button button-primary button-small" href="{{ url_for('certificates.export_batch_xlsx', batch_id=batch.id) }}">Export Excel</a></div>
   </div>
   <div class="stat-grid certificate-stats">
     <div class="stat-card"><span>GENERATED</span><strong>{{ batch.generated_records }}</strong><small>Permanent public certificate links</small></div>
@@ -22,10 +22,45 @@
     </div>
     <div class="table-wrap"><table data-certificates><thead><tr><th><input type="checkbox" data-select-all aria-label="Select everyone shown"></th><th>Recipient</th><th>Institution</th><th>Certificate number</th><th>Status</th><th>Email delivery</th><th>Actions</th></tr></thead><tbody>
       {% for certificate in certificates %}
-        <tr data-certificate="{{ certificate.id }}" data-email-status="{{ certificate.notification_status }}"><td>{% if certificate.status == 'generated' and certificate.recipient_email %}<input type="checkbox" name="certificate_ids" value="{{ certificate.id }}" form="resend-selected" aria-label="Select {{ certificate.recipient_name }}">{% endif %}</td><td>{{ certificate.recipient_name }}</td><td>{{ certificate.college_name }}</td><td>{{ certificate.certificate_number }}</td><td><span class="badge {{ 'badge-live' if certificate.status == 'generated' else 'badge-draft' }}">{{ certificate.status|title }}</span></td><td><span data-email-badge class="badge {{ 'badge-live' if certificate.notification_status == 'sent' else 'badge-draft' }}">{{ certificate.notification_status|replace('_',' ')|title }}</span></td><td>{% if certificate.status == 'generated' %}<a href="{{ url_for('certificates.public_certificate', token=certificate.public_token) }}">View ↗</a>{% if certificate.recipient_email %}&nbsp;&nbsp;<form class="inline-form" method="post" action="{{ url_for('certificates.resend_certificate', batch_id=batch.id, certificate_id=certificate.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button-outline button-small" type="submit" title="Email the certificate link to {{ certificate.recipient_email }} again">Resend</button></form>{% endif %}{% else %}—{% endif %}</td></tr>
+        <tr data-certificate="{{ certificate.id }}" data-email-status="{{ certificate.notification_status }}"><td>{% if certificate.status == 'generated' and certificate.recipient_email %}<input type="checkbox" name="certificate_ids" value="{{ certificate.id }}" form="resend-selected" aria-label="Select {{ certificate.recipient_name }}">{% endif %}</td><td>{{ certificate.recipient_name }}</td><td>{{ certificate.college_name }}</td><td>{{ certificate.certificate_number }}</td><td><span class="badge {{ 'badge-live' if certificate.status == 'generated' else 'badge-draft' }}">{{ certificate.status|title }}</span></td><td><span data-email-badge class="badge {{ 'badge-live' if certificate.notification_status == 'sent' else 'badge-draft' }}">{{ certificate.notification_status|replace('_',' ')|title }}</span></td><td>{% if certificate.status == 'generated' %}<a href="{{ url_for('certificates.public_certificate', token=certificate.public_token) }}">View ↗</a>&nbsp;&nbsp;<form class="inline-form" method="post" action="{{ url_for('certificates.regenerate_certificate', batch_id=batch.id, certificate_id=certificate.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button-outline button-small" type="submit" title="Redraw this PDF with the current design and logos, without emailing">Regenerate</button></form>{% if certificate.recipient_email %}&nbsp;&nbsp;<form class="inline-form" method="post" action="{{ url_for('certificates.resend_certificate', batch_id=batch.id, certificate_id=certificate.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button-outline button-small" type="submit" title="Email the certificate link to {{ certificate.recipient_email }} again">Resend</button></form>{% endif %}{% else %}—{% endif %}</td></tr>
       {% endfor %}
     </tbody></table></div>
   {% else %}<div class="empty-state"><h3>No certificates in this batch.</h3></div>{% endif %}
+  <form id="certificate-text" class="panel certificate-upload-panel" action="{{ url_for('certificates.save_text', batch_id=batch.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div><p class="eyebrow">CERTIFICATE TEXT</p><h2>Title and the line under the name</h2><p class="muted">You can use {name}, {college_name}, {certificate_number} and {date}. Saving changes every certificate in this batch; numbers and links stay the same.</p></div>
+    <input name="title" maxlength="180" required value="{{ batch.title }}" aria-label="Certificate title">
+    <textarea name="description" rows="3" maxlength="5000" required aria-label="Text under the name">{{ batch.description }}</textarea>
+    <div class="export-actions"><button class="button button-primary" type="submit">Save text</button>{% if certificates %}<a class="button button-outline" href="{{ url_for('certificates.preview_pdf', batch_id=batch.id) }}" target="_blank" rel="noopener">Preview certificate ↗</a>{% endif %}</div>
+  </form>
+  <form id="logos" class="panel certificate-upload-panel" action="{{ url_for('certificates.save_logos', batch_id=batch.id) }}" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div><p class="eyebrow">CERTIFICATE LOGOS</p><h2>Organiser, venue and partner logos</h2>
+      <p class="muted">{% if partners.header or partners.sections %}This batch's certificates show {{ partners.header|length }} header logo{{ 's' if partners.header|length != 1 }}{% for section in partners.sections %}, {{ section.paths|length }} in "{{ section.label }}"{% endfor %}. Saving replaces all of them.{% else %}Header logos sit beside GAMKERS with a caption and name. Partner groups appear in a labelled row above the footer.{% endif %} Certificates keep their number, link and issue date; each is redrawn when it is next emailed or opened.</p></div>
+    {% for n in range(1, header_slots + 1) %}
+      <p class="field-label">Header logo {{ n }}</p>
+      <input name="header_logo_{{ n }}" type="file" accept=".png,.jpg,.jpeg" aria-label="Header logo {{ n }}">
+      <input name="header_caption_{{ n }}" maxlength="60" placeholder="{{ 'DCG91422 · A DEF CON Group' if n == 1 else 'Venue partner' }}" aria-label="Header logo {{ n }} caption">
+      <input name="header_name_{{ n }}" maxlength="80" placeholder="{{ 'DCG COIMBATORE' if n == 1 else 'Coimbatore Institute of Technology' }}" aria-label="Header logo {{ n }} name">
+    {% endfor %}
+    {% for n in range(1, section_slots + 1) %}
+      <p class="field-label">Logo group {{ n }} <span class="muted">(ordered by file name)</span></p>
+      <input name="section_label_{{ n }}" maxlength="40" value="{{ 'Event sponsors' if n == 1 else 'Community partners' }}" aria-label="Logo group {{ n }} label">
+      <input name="section_logos_{{ n }}" type="file" accept=".png,.jpg,.jpeg" multiple aria-label="Logo group {{ n }} images">
+    {% endfor %}
+    <div class="export-actions">
+      <button class="button button-primary" type="submit">Save logos</button>
+      {% if partners.header or partners.sections %}<button class="button button-outline" type="submit" name="action" value="remove" formnovalidate>Remove all logos</button>{% endif %}
+      {% if certificates %}<a class="button button-outline" href="{{ url_for('certificates.preview_pdf', batch_id=batch.id) }}" target="_blank" rel="noopener">Preview certificate ↗</a>{% endif %}
+    </div>
+  </form>
+  {% if with_email %}
+  <form class="panel certificate-upload-panel" action="{{ url_for('certificates.reissue', batch_id=batch.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div><p class="eyebrow">FIXED SOMETHING?</p><h2>Send everyone the updated certificate</h2><p class="muted">Emails all {{ with_email }} people with an address, one by one, saying the earlier certificate had an issue and to use this one. Their certificate number and link stay the same.</p></div>
+    <button class="button button-primary" type="submit">Email updated certificate to {{ with_email }} {{ 'person' if with_email == 1 else 'people' }}</button>
+  </form>
+  {% endif %}
   <form class="panel certificate-upload-panel" action="{{ url_for('certificates.upload_more_people', batch_id=batch.id) }}" method="post" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div><p class="eyebrow">SOMEONE MISSING?</p><h2>Add more people</h2><p class="muted">Upload another CSV or Excel file with the same columns. People already in this batch are skipped, and you can check the list before anything is sent.</p></div>

@@ -4,6 +4,9 @@ import secrets
 import string
 
 from reportlab.lib.colors import HexColor
+import numpy as np
+from PIL import Image, ImageDraw
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfbase.ttfonts import TTFont
@@ -142,6 +145,105 @@ def draw_spaced(pdf, text, x, y, font, size, spacing, align="left"):
     return width
 
 
+LOGO_STRIP_BOTTOM = 122
+LOGO_STRIP_HEIGHT = 44
+
+
+def adapt_logo_for_dark(image):
+    """Adjust a logo made for white paper so it reads on the dark certificate.
+
+    White background connected to the edges becomes transparent (white inside a
+    badge stays). Very dark ink, such as black or navy wordmarks, is blended
+    towards white, keeping a hint of its colour; brighter colours are unchanged.
+    """
+    image = image.convert("RGBA")
+    rgba = np.array(image, dtype=np.int16)
+    rgb, alpha = rgba[..., :3], rgba[..., 3]
+    white = (rgb.min(axis=2) > 232) & (alpha > 0)
+    # copy(): an image made from an array shares its read-only buffer, so fills would be lost
+    mask = Image.fromarray(np.where(white, 255, 0).astype(np.uint8)).copy()
+    for x, y in _border_points(mask.width, mask.height):
+        if mask.getpixel((x, y)) == 255:
+            ImageDraw.floodfill(mask, (x, y), 128)
+    background = np.array(mask) == 128
+    luminance = rgb @ np.array([299, 587, 114]) // 1000
+    dark = (luminance < 85) & (alpha > 0) & ~background
+    rgb[dark] = rgb[dark] * 3 // 10 + 178
+    alpha[background] = 0
+    rgba[..., :3], rgba[..., 3] = rgb, alpha
+    return Image.fromarray(rgba.astype(np.uint8), "RGBA")
+
+
+def _border_points(width, height):
+    for x in range(width):
+        yield x, 0
+        yield x, height - 1
+    for y in range(height):
+        yield 0, y
+        yield width - 1, y
+
+
+def _fit_image(pdf, path, x, y, box_w, box_h, align="center"):
+    """Draw an image scaled to fit the box; returns the drawn width."""
+    image = ImageReader(str(path))
+    width, height = image.getSize()
+    scale = min(box_w / width, box_h / height)
+    draw_w, draw_h = width * scale, height * scale
+    left = x + (box_w - draw_w) / 2 if align == "center" else x
+    pdf.drawImage(image, left, y + (box_h - draw_h) / 2, draw_w, draw_h, mask="auto")
+    return draw_w
+
+
+def _header_partners(pdf, partners, start_x, semibold, bold):
+    """Organiser / venue blocks after the GAMKERS wordmark: divider, logo, caption, name."""
+    x = start_x
+    limit = PAGE_WIDTH - 58
+    for partner in partners:
+        pdf.setStrokeColor(LINE)
+        pdf.setLineWidth(1)
+        pdf.line(x, 446, x, 482)
+        x += 16
+        logo_w = _fit_image(pdf, partner["path"], x, 446, 36, 36, align="left")
+        text_x = x + logo_w + 9
+        room = max(limit - text_x, 40)
+        name = partner.get("name") or ""
+        caption = (partner.get("caption") or "").upper()
+        name_size = fit_font_size(name, bold, 11, room, min_size=6)
+        caption_size = fit_font_size(caption, semibold, 6.5, room, min_size=4)
+        pdf.setFillColor(GREEN)
+        caption_w = draw_spaced(pdf, caption, text_x, 472, semibold, caption_size, 1.1)
+        pdf.setFillColor(TEXT)
+        pdf.setFont(bold, name_size)
+        pdf.drawString(text_x, 455, name)
+        x = text_x + max(caption_w, stringWidth(name, bold, name_size)) + 16
+
+
+def _logo_sections(pdf, sections, semibold):
+    """Labelled logo groups (e.g. event sponsors, community partners).
+
+    Each section gets width in proportion to its logo count, split by a thin rule.
+    """
+    sections = [section for section in sections if section["paths"]]
+    left, right = 58, PAGE_WIDTH - 58
+    gap = 18
+    usable = right - left - 16 - gap * (len(sections) - 1)
+    total = sum(len(section["paths"]) for section in sections)
+    x = left + 8
+    for index, section in enumerate(sections):
+        width = usable * len(section["paths"]) / total
+        pdf.setFillColor(GREEN)
+        draw_spaced(pdf, (section.get("label") or "").upper(), x, LOGO_STRIP_BOTTOM + LOGO_STRIP_HEIGHT + 7, semibold, 6, 1.4)
+        slot = width / len(section["paths"])
+        for number, path in enumerate(section["paths"]):
+            _fit_image(pdf, path, x + number * slot + 3, LOGO_STRIP_BOTTOM + 6, slot - 6, LOGO_STRIP_HEIGHT - 12)
+        x += width
+        if index < len(sections) - 1:
+            pdf.setStrokeColor(LINE)
+            pdf.setLineWidth(0.8)
+            pdf.line(x + gap / 2, LOGO_STRIP_BOTTOM + 8, x + gap / 2, LOGO_STRIP_BOTTOM + LOGO_STRIP_HEIGHT - 8)
+            x += gap
+
+
 def _corner_brackets(pdf, inset, length):
     left, right = inset, PAGE_WIDTH - inset
     bottom, top = inset, PAGE_HEIGHT - inset
@@ -166,7 +268,13 @@ def generate_pdf(
     output_path,
     issue_date=None,
     verify_url=None,
+    partners=None,
 ):
+    """Draw one certificate. partners: {"header": [{path, caption, name}],
+    "sections": [{label, paths}]} adds labelled partner logos; None leaves them out."""
+    partners = partners or {}
+    header_partners = partners.get("header") or []
+    sections = [section for section in partners.get("sections") or [] if section.get("paths")]
     _register_fonts()
     regular, semibold, bold = FONTS["regular"], FONTS["semibold"], FONTS["bold"]
     output_path = Path(output_path)
@@ -201,11 +309,15 @@ def generate_pdf(
     pdf.setFillColor(TEXT)
     draw_spaced(pdf, "GAMKERS", 114, 471, bold, 18, 2.4)
     pdf.setFillColor(GREEN)
-    draw_spaced(pdf, "CYBERSECURITY & TECHNOLOGY COMMUNITY", 115, 455, semibold, 6.5, 1.3)
-    pdf.setFillColor(MUTED)
-    draw_spaced(pdf, "CERTIFICATE NO.", PAGE_WIDTH - 58, 471, semibold, 6.5, 1.3, align="right")
-    pdf.setFillColor(TEXT)
-    draw_spaced(pdf, certificate_number, PAGE_WIDTH - 58, 455, semibold, 10, 0.6, align="right")
+    tagline_w = draw_spaced(pdf, "CYBERSECURITY & TECHNOLOGY COMMUNITY", 115, 455, semibold, 6.5, 1.3)
+    if header_partners:
+        # Partners take the header's right side; the number moves to the footer.
+        _header_partners(pdf, header_partners, 115 + tagline_w + 18, semibold, bold)
+    else:
+        pdf.setFillColor(MUTED)
+        draw_spaced(pdf, "CERTIFICATE NO.", PAGE_WIDTH - 58, 471, semibold, 6.5, 1.3, align="right")
+        pdf.setFillColor(TEXT)
+        draw_spaced(pdf, certificate_number, PAGE_WIDTH - 58, 455, semibold, 10, 0.6, align="right")
 
     # Eyebrow with rules either side.
     pdf.setFillColor(GREEN)
@@ -240,14 +352,22 @@ def generate_pdf(
     rendered_description = render_description(
         description, name, college_name, certificate_number, issue_date
     )
-    description_size = 10
-    lines = wrap_text(rendered_description, regular, description_size, content_width)
+    # With partner logos below, the description keeps to two lines above them;
+    # longer text is set smaller so it still fits.
+    max_lines = 2 if sections else 3
+    for description_size in (10, 9.5, 9, 8.5, 8):
+        lines = wrap_text(rendered_description, regular, description_size, content_width)
+        if len(lines) <= max_lines:
+            break
     pdf.setFillColor(MUTED)
     pdf.setFont(regular, description_size)
     description_y = 216
-    for line in lines[:3]:
+    for line in lines[:max_lines]:
         pdf.drawCentredString(center_x, description_y, line)
-        description_y -= 15
+        description_y -= description_size + 4.5
+
+    if sections:
+        _logo_sections(pdf, sections, semibold)
 
     # Footer: date issued | issued by GAMKERS | verification.
     pdf.setStrokeColor(LINE)
@@ -259,6 +379,12 @@ def generate_pdf(
     pdf.setFillColor(TEXT)
     pdf.setFont(semibold, 10.5)
     pdf.drawString(62, 69, issue_date)
+    if header_partners:
+        pdf.setFillColor(MUTED)
+        draw_spaced(pdf, "CERTIFICATE NO.", 210, 86, semibold, 6.5, 1.3)
+        pdf.setFillColor(TEXT)
+        pdf.setFont(semibold, 10.5)
+        pdf.drawString(210, 69, certificate_number)
 
     pdf.setFillColor(MUTED)
     draw_spaced(pdf, "ISSUED BY", center_x, 86, semibold, 6.5, 1.3, align="center")

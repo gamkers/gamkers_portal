@@ -1,6 +1,7 @@
 import io
 import secrets
-from datetime import timedelta
+import tempfile
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -23,7 +24,16 @@ from werkzeug.utils import secure_filename
 from app.certificates.models import CertificateBatch, CertificateRecord, CertificateUpload
 from app.certificates.services import (
     RETRYABLE_STATUSES,
+    HEADER_PARTNER_SLOTS,
+    LOGO_SECTION_SLOTS,
     add_to_certificate_batch,
+    batch_partners,
+    ensure_current_pdf,
+    preview_certificate_pdf,
+    queue_everyone,
+    regenerate_pdfs,
+    update_batch_text,
+    save_batch_partners,
     create_certificate_batch,
     read_recipients,
     resend_certificate_link,
@@ -79,6 +89,13 @@ def _public_pdf_path(certificate):
         abort(410)
     if not certificate.pdf_path:
         return None
+    try:
+        # Redraw it first if the batch's logos changed after it was made.
+        if ensure_current_pdf(certificate, db.session.get(CertificateBatch, certificate.batch_id)):
+            db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Could not redraw certificate id=%s.", certificate.id)
     root = _storage_root()
     pdf_path = (root / certificate.pdf_path).resolve()
     if root not in pdf_path.parents or not pdf_path.is_file():
@@ -313,6 +330,11 @@ def batch_detail(batch_id):
         "certificates/batch_detail.html",
         batch=batch,
         certificates=records,
+        partners=batch_partners(batch)[0],
+        header_slots=HEADER_PARTNER_SLOTS,
+        section_slots=LOGO_SECTION_SLOTS,
+        regenerating=request.args.get("regenerating", ""),
+        with_email=sum(1 for r in records if r.status == "generated" and r.recipient_email),
         emails={
             "all": len(records),
             "sent": sum(r.notification_status == "sent" for r in records),
@@ -342,6 +364,58 @@ def resend_certificate(batch_id, certificate_id):
     else:
         flash(f"The certificate email could not be sent: {certificate.delivery_error}", "error")
     return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
+
+
+@certificates.post("/batches/<int:batch_id>/certificates/<int:certificate_id>/regenerate")
+@login_required
+@requires_permission("certificates.manage")
+@limiter.limit("200 per hour")
+def regenerate_certificate(batch_id, certificate_id):
+    batch = _owned_batch(batch_id)
+    certificate = CertificateRecord.query.filter_by(
+        id=certificate_id, batch_id=batch.id, status="generated"
+    ).first_or_404()
+    try:
+        ensure_current_pdf(certificate, batch, older_than=utcnow() + timedelta(seconds=1))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Could not redraw certificate id=%s.", certificate.id)
+        flash(f"Could not regenerate the certificate for {certificate.recipient_name}.", "error")
+    else:
+        flash(
+            f"Regenerated the certificate for {certificate.recipient_name}. "
+            "Same number and link; nothing was emailed.",
+            "success",
+        )
+    return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
+
+
+@certificates.post("/batches/<int:batch_id>/regenerate")
+@login_required
+@requires_permission("certificates.manage")
+@limiter.limit("60 per hour")
+def regenerate_batch(batch_id):
+    batch = _owned_batch(batch_id)
+    try:
+        started_at = datetime.fromisoformat(request.form["started_at"])
+    except (KeyError, ValueError):
+        started_at = utcnow() + timedelta(seconds=1)
+    redrawn, left, failed = regenerate_pdfs(batch, started_at)
+    message = f"Regenerated {redrawn} certificate{'s' if redrawn != 1 else ''}."
+    if failed:
+        message += f" {failed} could not be regenerated; see the server log."
+    if left:
+        message += f" {left} left: click Continue regenerating."
+    else:
+        message += " Nothing was emailed. Links and numbers are unchanged."
+    flash(message, "error" if failed else "success")
+    target = url_for("certificates.batch_detail", batch_id=batch.id)
+    if left:
+        target = url_for(
+            "certificates.batch_detail", batch_id=batch.id, regenerating=started_at.isoformat()
+        )
+    return redirect(target)
 
 
 @certificates.post("/batches/<int:batch_id>/people")
@@ -424,6 +498,94 @@ def retry_failed(batch_id):
     batch = _owned_batch(batch_id)
     if not retry_failed_emails(batch) and not queued_count(batch.id):
         flash("There are no failed emails to retry.", "success")
+    return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
+
+
+@certificates.post("/batches/<int:batch_id>/text")
+@login_required
+@requires_permission("certificates.manage")
+@limiter.limit("60 per hour")
+def save_text(batch_id):
+    batch = _owned_batch(batch_id)
+    try:
+        update_batch_text(batch, request.form.get("title", ""), request.form.get("description", ""))
+    except ValueError as error:
+        flash(str(error), "error")
+    else:
+        flash(
+            "Certificate text saved. Preview it, then Regenerate all PDFs or email everyone the updated version.",
+            "success",
+        )
+    return redirect(url_for("certificates.batch_detail", batch_id=batch.id) + "#certificate-text")
+
+
+@certificates.post("/batches/<int:batch_id>/logos")
+@login_required
+@requires_permission("certificates.manage")
+@limiter.limit("30 per hour")
+def save_logos(batch_id):
+    batch = _owned_batch(batch_id)
+    if request.form.get("action") == "remove":
+        header, sections = [], []
+    else:
+        header = [
+            (
+                request.files[f"header_logo_{n}"],
+                request.form.get(f"header_caption_{n}", ""),
+                request.form.get(f"header_name_{n}", ""),
+            )
+            for n in range(1, HEADER_PARTNER_SLOTS + 1)
+            if request.files.get(f"header_logo_{n}") and request.files[f"header_logo_{n}"].filename
+        ]
+        sections = [
+            (
+                request.form.get(f"section_label_{n}", ""),
+                [file for file in request.files.getlist(f"section_logos_{n}") if file.filename],
+            )
+            for n in range(1, LOGO_SECTION_SLOTS + 1)
+        ]
+        sections = [(label, files) for label, files in sections if files]
+        if not header and not sections:
+            flash("Choose at least one logo.", "error")
+            return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
+    try:
+        save_batch_partners(batch, header, sections)
+    except ValueError as error:
+        flash(str(error), "error")
+    else:
+        flash(
+            "Logos saved. Preview the certificate, then email everyone the updated version."
+            if header or sections
+            else "Logos removed.",
+            "success",
+        )
+    return redirect(url_for("certificates.batch_detail", batch_id=batch.id) + "#logos")
+
+
+@certificates.get("/batches/<int:batch_id>/preview.pdf")
+@login_required
+@requires_permission("certificates.manage")
+def preview_pdf(batch_id):
+    batch = _owned_batch(batch_id)
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "preview.pdf"
+        try:
+            preview_certificate_pdf(batch, path)
+        except ValueError as error:
+            flash(str(error), "error")
+            return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
+        data = path.read_bytes()
+    return send_file(io.BytesIO(data), mimetype="application/pdf", download_name="preview.pdf", max_age=0)
+
+
+@certificates.post("/batches/<int:batch_id>/reissue")
+@login_required
+@requires_permission("certificates.manage")
+@limiter.limit("10 per hour")
+def reissue(batch_id):
+    batch = _owned_batch(batch_id)
+    if not queue_everyone(batch):
+        flash("Nobody in this batch has an email address.", "error")
     return redirect(url_for("certificates.batch_detail", batch_id=batch.id))
 
 
