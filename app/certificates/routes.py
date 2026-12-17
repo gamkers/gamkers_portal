@@ -1,4 +1,5 @@
 import io
+import re
 import secrets
 import tempfile
 from datetime import datetime, timedelta
@@ -714,25 +715,44 @@ def public_certificate(token):
     )
 
 
+# Only the random certificate IDs (CERT-YYYY-XXXXXXXX) can be looked up by number.
+# Older sequential numbers (CERT-YYYY-000001) are guessable, so those certificates
+# still verify only with their secure code.
+RANDOM_CERTIFICATE_NUMBER = re.compile(r"CERT-\d{4}-[A-Z0-9]{8}")
+
+
+def _find_certificate(code):
+    """Find a generated certificate by its random certificate ID or its secure code."""
+    if not code or len(code) > 64:
+        return None
+    number = code.upper()
+    if RANDOM_CERTIFICATE_NUMBER.fullmatch(number):
+        return CertificateRecord.query.filter_by(
+            certificate_number=number, status="generated"
+        ).first()
+    return CertificateRecord.query.filter_by(
+        public_token=code, status="generated"
+    ).first()
+
+
 @certificates.get("/verify")
 @limiter.limit("30 per minute")
 def verify_certificate():
-    token = request.args.get("token", "").strip()
-    certificate = None
-    batch = None
-    if token and len(token) <= 64:
-        certificate = CertificateRecord.query.filter_by(
-            public_token=token,
-            status="generated",
-        ).first()
-        if certificate:
-            batch = db.session.get(CertificateBatch, certificate.batch_id)
+    # `id` is the form field; `number` and `token` keep older links working.
+    code = (
+        request.args.get("id")
+        or request.args.get("number")
+        or request.args.get("token")
+        or ""
+    ).strip()
+    certificate = _find_certificate(code)
+    batch = db.session.get(CertificateBatch, certificate.batch_id) if certificate else None
     return render_template(
         "certificates/verify.html",
-        token=token,
+        code=code,
         certificate=certificate,
         batch=batch,
-        searched=bool(token),
+        searched=bool(code),
     )
 
 

@@ -86,7 +86,7 @@ def test_certificate_verification_does_not_use_session_scoped_access(
     assert b"AUTHENTIC CERTIFICATE" in second_verified.data
 
 
-def test_certificate_numbers_are_random_and_not_a_verification_key(app, client, monkeypatch):
+def test_certificate_numbers_are_random(app, client, monkeypatch):
     import re
 
     from app.certificates.generator import generate_certificate_number
@@ -95,7 +95,70 @@ def test_certificate_numbers_are_random_and_not_a_verification_key(app, client, 
     assert re.fullmatch(r"CERT-\d{4}-[A-Z0-9]{8}", number)
     assert generate_certificate_number() != number
 
-    # Looking up by certificate number is no longer supported.
-    response = client.get(f"/certificates/verify?number={number}")
+    # An unknown certificate ID is not found.
+    response = client.get(f"/certificates/verify?id={number}")
     assert response.status_code == 200
     assert b"AUTHENTIC CERTIFICATE" not in response.data
+    assert b"No matching certificate" in response.data
+
+
+def _issue_certificate(app, tmp_path, monkeypatch):
+    app.config["CERTIFICATE_STORAGE_PATH"] = str(tmp_path / "private-certs")
+    monkeypatch.setattr(
+        "app.certificates.services.send_email", lambda *args, **kwargs: True
+    )
+    result = app.test_cli_runner().invoke(
+        args=["create-admin", "--name", "Verify Admin", "--email", "verify-admin@example.com"],
+        input="safe-test-password-2026\nsafe-test-password-2026\n",
+    )
+    assert result.exit_code == 0, result.output
+    user = User.query.filter_by(email="verify-admin@example.com").one()
+    batch = create_certificate_batch(
+        organization_id=user.organization_id,
+        creator_id=user.id,
+        title="Certificate ID Verification",
+        description="Awarded to {name} of {college_name}.",
+        records=[
+            {
+                "name": "Number Lookup Recipient",
+                "college_name": "Test Institution",
+                "email": "recipient@example.com",
+            }
+        ],
+    )
+    return batch.certificates[0]
+
+
+def test_certificate_verifies_by_certificate_id(app, tmp_path, monkeypatch):
+    certificate = _issue_certificate(app, tmp_path, monkeypatch)
+    number = certificate.certificate_number
+    visitor = app.test_client()
+
+    # The form field, lower-case/padded input, and the older ?number= links all work.
+    for query in (f"id={number}", f"id=+{number.lower()}+", f"number={number}"):
+        response = visitor.get(f"/certificates/verify?{query}")
+        assert response.status_code == 200, query
+        assert b"AUTHENTIC CERTIFICATE" in response.data, query
+        assert b"Number Lookup Recipient" in response.data, query
+
+    # The secure code still works, both from the form and from emailed ?token= links.
+    for query in (f"id={certificate.public_token}", f"token={certificate.public_token}"):
+        response = visitor.get(f"/certificates/verify?{query}")
+        assert b"AUTHENTIC CERTIFICATE" in response.data, query
+
+
+def test_sequential_certificate_numbers_still_need_the_secure_code(app, tmp_path, monkeypatch):
+    from app.extensions import db
+
+    certificate = _issue_certificate(app, tmp_path, monkeypatch)
+    certificate.certificate_number = "CERT-2026-000001"
+    db.session.commit()
+    visitor = app.test_client()
+
+    # Old sequential numbers are guessable, so they are not a lookup key.
+    response = visitor.get("/certificates/verify?id=CERT-2026-000001")
+    assert b"AUTHENTIC CERTIFICATE" not in response.data
+    assert b"No matching certificate" in response.data
+
+    response = visitor.get(f"/certificates/verify?id={certificate.public_token}")
+    assert b"AUTHENTIC CERTIFICATE" in response.data
